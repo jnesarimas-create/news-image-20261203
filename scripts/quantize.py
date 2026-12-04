@@ -3,7 +3,8 @@
 
 Usage: quantize.py <png>
 Rewrites the PNG in place with a 256-colour adaptive palette
-(MEDIANCUT + Floyd-Steinberg dithering). The quantize is
+(MEDIANCUT, dither=NONE since Rev 15 — Floyd-Steinberg stippled
+the flat hero areas at 1024px). The quantize is
 deterministic for identical input, so two renders produce identical
 bytes and verify.mjs's determinism gate still passes — that is why
 quantization lives INSIDE render.mjs (after the oxipng step) rather
@@ -12,20 +13,20 @@ graphic (well under 256 distinct colours in practice), so the visual
 loss is negligible; the file shrinks ~30-45% because the palette +
 indexed pixels compress far better than 24-bit RGB.
 
-REV 14 — LOCKED semantic palette (Gemini Rev 13 re-audit HOLD 03:44:
-Pillow's plain MEDIANCUT evicted CULTURE purple #7E3E6E — it covers
-only ~300 of 1,048,576 pixels (Pin 29, Brief 29's badge, the CULTURE
-legend square), so the median cut merged it into muddy grey #5F5850
-and Pin 29 / Brief 29 / the legend square all turned grey. The fix:
-the palette is built as LOCKED semantic colours FIRST (every beat
-colour + tint, verification green/slate, UI accents, masthead/footer
-tones) and the remaining slots are the most-populous MEDIANCUT
-entries, skipping near-duplicates of a locked colour. A pixel that
-was exactly a locked colour therefore maps to that colour exactly
-(distance 0 beats every other entry). After saving, the script
-ASSERTS every locked colour is in the palette and that the purple
-survives as real pixels — a failure is loud (non-zero exit) so a
-bad quantize can never ship silently.
+REV 15 — LOCKED palette grows + dither=NONE (Gemini Rev 14 re-audit
+APPROVE 04:14: the 62-colour FS-dithered palette leaves a visible
+dither stipple at 1024px — Chromium anti-aliases every glyph edge,
+so the pre-quantize render carries 32,226 distinct colours and
+Floyd-Steinberg spreads the AA error into a stipple on the flat
+hero areas. The fix: lock the Hero 02 bar/halo RGBs exactly (the 11
+bar fills + the two halo blends, measured from the pre-quantize
+render — the inner halo is a DOUBLE blend: 0.20 crimson over the
+0.28 outer ring, #582635, not the single-blend #332738) and switch
+the final quantize to dither=NONE, so flat areas map exactly and
+stay flat. The new Kyiv sky #C9D9EA + mall facade #A9C3D4 are
+locked too. The adaptive fill still supplies the most-populous
+MEDIANCUT entries for the AA edges, which now snap to their
+nearest palette entry instead of being dithered.
 """
 import sys
 
@@ -83,6 +84,27 @@ LOCKED = [
     (0xBF, 0xD9, 0xE8),  # ballot sky
     (0x5B, 0x66, 0x72),  # smoke grey
     (0x8A, 0x94, 0xA3),  # smoke light
+    # REV 15: Hero 02 warming bars — all 11 flat fills (teal ->
+    # orange -> crimson across the series; #0D7377, #E8590C and
+    # #B8292F are already locked above).
+    (0x1E, 0x7A, 0x5E),  # warming bar 3
+    (0x3D, 0x8A, 0x4A),  # warming bar 4
+    (0x6B, 0x9A, 0x3D),  # warming bar 5
+    (0xA8, 0xA0, 0x30),  # warming bar 6
+    (0xD8, 0xA0, 0x20),  # warming bar 7
+    (0xE8, 0x73, 0x0C),  # warming bar 8
+    (0xD4, 0x3D, 0x1F),  # warming bar 10
+    # REV 15: Hero 02 thermometer halo blends, measured from the
+    # pre-quantize render (dominant pixels in each ring): outer ring
+    # 0.28 crimson over dark navy #402637; inner disc 0.20 crimson
+    # over the outer ring (double blend) #582635.
+    (0x40, 0x26, 0x37),  # halo outer ring
+    (0x58, 0x26, 0x35),  # halo inner disc
+    # REV 15: Hero 01 Kyiv overcast sky + darkened mall facade (the
+    # old facade #CBD5E1 is ~identical to the new sky, so it would
+    # vanish into it).
+    (0xC9, 0xD9, 0xEA),  # Kyiv overcast sky
+    (0xA9, 0xC3, 0xD4),  # mall facade on light sky
 ]
 
 
@@ -125,8 +147,12 @@ def main():
     pal = locked_palette(im)
     pal_img = Image.new('P', (1, 1))
     pal_img.putpalette([v for c in pal for v in c])
+    # REV 15: dither=NONE (was FLOYDSTEINBERG). FS spreads the AA
+    # error into a visible stipple on flat hero areas at 1024px;
+    # with the bar/halo/sky colours locked exactly, NONE maps flat
+    # pixels exactly and AA edges snap to their nearest entry.
     q = im.quantize(colors=256, method=Image.Quantize.MEDIANCUT,
-                    dither=Image.Dither.FLOYDSTEINBERG, palette=pal_img)
+                    dither=Image.Dither.NONE, palette=pal_img)
     q.save(path, optimize=True)
     # Self-check (loud): every locked colour must be in the palette,
     # and Culture purple must survive as real pixels.

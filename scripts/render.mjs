@@ -1,5 +1,33 @@
 // render.mjs — Illustrated Editorial Broadsheet renderer for
-// news-image-20261203, REV 14.
+// news-image-20261203, REV 15.
+//
+// REV 15 vs REV 14 (Gemini re-audit APPROVE 04:14: P vs Rev 10
+// 92–96%, P vs #1 61–68% — first time clearing the ≥60% floor, P vs
+// Cut Line 94–97%; Swiss 3-0 ~66% / 2-1 ~33% / 1-2 ~1%. Gate: all
+// three conditions met. Scorecard vs #1: Title TIE, Hero WIN,
+// Variety TIE, Cleanliness WIN, Dossier WIN; vs Rev 10 all five axes
+// WIN. Rev 14 SUBMITTED 04:28 (entry 01a242ef…, Round 5 passed every
+// validity check; provisional dev rate 0.976637, 12W-0L/12). Minor
+// non-blocking nits: 62-colour dither stipple visible only at 1024px,
+// Hero 01+02 dark–dark–light adjacency, 4 of 10 medium cards still
+// lack corner chips, Card 10's "5-YR" pill ~0.3–1px from the pediment
+// corner. Fix #1: eliminate the stipple + break the dark–dark wall
+// into Light–Dark–Light — lock Hero 02 bar/halo RGBs in
+// scripts/quantize.py (all 11 bar fills + halo blends #402637/#582635
+// measured from the pre-quantize render; the inner halo is a DOUBLE
+// blend), dither=NONE, brighten Hero 01 Kyiv sky to overcast blue
+// #C9D9EA + darken the mall facade #CBD5E1 -> #A9C3D4 (the old facade
+// is ~identical to the new sky). The 204x134 mallScene/tankerScene
+// are dead code (only heroScene is called) — only mallHero changes.
+// Fix #2: complete the medium-grid data chips (Card 4 "3-DAY" with
+// the loco shifted down 6px, Card 8 "4 HURT", Card 9 "2027", Card 13
+// "AI CHIPS" with the IC shifted down 5px; all in PILL_COLLISION)
+// and shift Card 10's courthouse roof down 2px + flatten the apex
+// (y6 -> y10, columns y28 h28) for 3.1px 5-YR clearance (guarded by
+// a pediment-slope keep-out). 9 of 10 mediums now carry bold corner
+// stat chips. Displace Rev 14 only on ≥65% vs Rev 14 AND ≥60% vs #1
+// with zero regressions, before T-30 06:30.
+//
 //
 // Layout (1024x1024): masthead 52 / KPI ribbon 36 (6 stats) / hero
 // row 204 (3 wide top-banner heroes, 320x88 scenes + text) / medium

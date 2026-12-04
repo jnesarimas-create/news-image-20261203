@@ -85,7 +85,9 @@ export const VREP = '#334155';  // REPORTED — wire-reported claim, not indepen
 // dots, reflection streaks) is NOT keep-out: the lead pills sit on
 // it. Widths: 'IRAN CLAIM' = 81px, '4 KILLED' = 67px, '3,915' = 49px
 // (chipW: 14 + 7/cap/digit, 3.5/space, 10/→); '543→850' title at 12px
-// bold ≈ 56px wide; '37 DEAD' strip is full-width (190px).
+// bold ≈ 56px wide; '37 DEAD' strip is full-width (190px). REV 15
+// widths: '3-DAY' = 49px, '4 HURT' = 53px, '2027' = 42px,
+// 'AI CHIPS' = 67px, '2030 GAP' = 67px, '-14%' = 42px, '5-YR' = 42px.
 export const PILL_COLLISION = [
   { scene: 'tanker', pills: [{ x: 4, y: 4, w: 81, h: 15, label: 'IRAN CLAIM' }],
     keepOut: [{ x: 8, y: 30, w: 174, h: 22, label: 'hull (deck y30, bottom y52)' },
@@ -116,10 +118,40 @@ export const PILL_COLLISION = [
   // REV 14: Card 10's "5-YR" chip. Columns start y 26 (pill bottom 17);
   // the pediment slope is ~0.3px clear of the chip's bottom-right corner
   // (slope y 17.3 at x 46) — sub-pixel, verified visually by zoomed crop.
+  // REV 15: roof lowered + flattened (base y28, apex y10), columns
+  // y28 h28 — slope at x46 is y20.1, chip bottom y17, 3.1px clear.
+  // The pediment-slope keep-out ENFORCES that clearance in the gate.
   { scene: 'gavel', pills: [{ x: 4, y: 2, w: 42, h: 15, label: '5-YR' }],
-    keepOut: [{ x: 16, y: 26, w: 150, h: 30, label: 'columns' },
+    keepOut: [{ x: 16, y: 28, w: 150, h: 28, label: 'columns' },
               { x: 8, y: 56, w: 174, h: 12, label: 'base' },
-              { x: 121, y: 35, w: 38, h: 27, label: 'gavel' }] },
+              { x: 121, y: 35, w: 38, h: 27, label: 'gavel' },
+              { x: 8, y: 20, w: 38, h: 8, label: 'pediment slope (y20.1 at x46)' }] },
+  // REV 15: Card 4's "3-DAY" chip. Loco shifted down 6px (roof y18);
+  // chip bottom y17, 1px clear. Track is below (y52).
+  { scene: 'train', pills: [{ x: 4, y: 2, w: 49, h: 15, label: '3-DAY' }],
+    keepOut: [{ x: 6, y: 18, w: 178, h: 34, label: 'locomotive' },
+              { x: 0, y: 52, w: 190, h: 16, label: 'track' }] },
+  // REV 15: Card 8's "4 HURT" chip. Missile nose is x150+ (chip ends
+  // x57, 3px clear of the tail bbox); building x140+; the cloud it
+  // covers is decorative texture, not a keep-out.
+  { scene: 'missile', pills: [{ x: 4, y: 4, w: 53, h: 15, label: '4 HURT' }],
+    keepOut: [{ x: 60, y: 4, w: 108, h: 60, label: 'missile body (bbox)' },
+              { x: 140, y: 30, w: 40, h: 24, label: 'building' },
+              { x: 48, y: 50, w: 20, h: 16, label: 'explosion' }] },
+  // REV 15: Card 9's "2027" chip. 5px clear of the sun (x157), 9px
+  // above the ballot box (y28); the cloud it covers is decorative.
+  { scene: 'ballot', pills: [{ x: 110, y: 4, w: 42, h: 15, label: '2027' }],
+    keepOut: [{ x: 72, y: 28, w: 46, h: 26, label: 'ballot box' },
+              { x: 0, y: 44, w: 190, h: 24, label: 'hills' },
+              { x: 30, y: 10, w: 18, h: 26, label: 'flag' },
+              { x: 157, y: 4, w: 16, h: 16, label: 'sun' }] },
+  // REV 15: Card 13's "AI CHIPS" chip. IC shifted down 5px (top pins
+  // y20); chip bottom y19, 1px clear. Red signal trace is x100+.
+  { scene: 'chip', pills: [{ x: 4, y: 4, w: 67, h: 15, label: 'AI CHIPS' }],
+    keepOut: [{ x: 12, y: 25, w: 34, h: 34, label: 'IC' },
+              { x: 20, y: 20, w: 19, h: 5, label: 'IC top pins' },
+              { x: 20, y: 59, w: 19, h: 5, label: 'IC bottom pins' },
+              { x: 100, y: 6, w: 80, h: 4, label: 'red signal trace' }] },
   { scene: 'storm', pills: [{ x: 4, y: 4, w: 49, h: 15, label: '3,915' }],
     keepOut: [{ x: 25, y: 22, w: 60, h: 38, label: 'left mountain core' },
               { x: 105, y: 16, w: 70, h: 44, label: 'right mountain core' },
@@ -302,13 +334,19 @@ function tankerHero() {
 }
 
 function mallHero() {
+  // REV 15: Light–Dark–Light hero triad — the Kyiv sky is now
+  // overcast blue #C9D9EA (was dark navy #232E3D, which made Heroes
+  // 01+02 a heavy dark–dark wall). The mall facade is darkened
+  // #CBD5E1 -> #A9C3D4: the old facade is ~identical to the new sky
+  // and would vanish into it. Dark skyline silhouettes + dark street
+  // stay, so the mall still reads as a light building on a light sky.
   return S(`
-  <rect width="320" height="88" fill="#232E3D"/>
+  <rect width="320" height="88" fill="#C9D9EA"/>
   <rect y="56" width="320" height="32" fill="#1B2A3A"/>
   <rect x="0" y="50" width="320" height="8" fill="#E8590C" opacity="0.16"/>
   <rect x="0" y="52" width="16" height="16" fill="#1B2A3A"/><rect x="18" y="46" width="14" height="22" fill="#1B2A3A"/><rect x="34" y="54" width="12" height="14" fill="#1B2A3A"/><rect x="48" y="48" width="14" height="20" fill="#1B2A3A"/>
   <rect x="268" y="50" width="14" height="18" fill="#1B2A3A"/><rect x="284" y="44" width="12" height="24" fill="#1B2A3A"/><rect x="298" y="52" width="12" height="16" fill="#1B2A3A"/><rect x="310" y="48" width="10" height="20" fill="#1B2A3A"/>
-  <rect x="70" y="26" width="190" height="42" fill="#CBD5E1"/>
+  <rect x="70" y="26" width="190" height="42" fill="#A9C3D4"/>
   <rect x="70" y="26" width="190" height="5" fill="#12263A"/>
   <path d="M150 26 L158 12 L166 20 L174 8 L184 18 L192 10 L200 26 Z" fill="#E8590C"/>
   <circle cx="175" cy="10" r="6" fill="#F5A623"/>
@@ -406,7 +444,10 @@ export function heroScene(name) {
 // a crimson chip (a pill, in PILL_COLLISION), and Card 6 '2030 GAP'
 // + Card 10 '5-YR' are chips too — 5 of 10 mediums now carry bold
 // corner stat chips (tanker IRAN CLAIM, storm 3,915, capitol 2030
-// GAP, gavel 5-YR, bitcoin -14%).
+// GAP, gavel 5-YR, bitcoin -14%). REV 15: Card 4 '3-DAY', Card 8
+// '4 HURT', Card 9 '2027' and Card 13 'AI CHIPS' complete the set —
+// 9 of 10 mediums now carry bold corner stat chips (only the
+// flamebig '37 DEAD' full-width strip is not a corner chip).
 // REV 13: the 7 sparse banners are re-authored as true full-width
 // scenes/charts (tanker, train, capitol climate-gap chart, gavel
 // colonnade, flamebig barricade, bitcoin plunge chart, chip PCB
@@ -430,7 +471,11 @@ const MEDIUM = {
   // (x 6..184, 5 windows, red stripe, headlight), track + ties
   // full-width below. The Rev 12 80px centered train left ~55px of
   // empty green on each side at 300px.
-  train: `<rect x="0" y="52" width="190" height="16" fill="#12263A"/><rect x="0" y="52" width="190" height="3" fill="#0E1B29"/><rect x="8" y="58" width="6" height="4" fill="#0E1B29"/><rect x="32" y="58" width="6" height="4" fill="#0E1B29"/><rect x="56" y="58" width="6" height="4" fill="#0E1B29"/><rect x="80" y="58" width="6" height="4" fill="#0E1B29"/><rect x="104" y="58" width="6" height="4" fill="#0E1B29"/><rect x="128" y="58" width="6" height="4" fill="#0E1B29"/><rect x="152" y="58" width="6" height="4" fill="#0E1B29"/><rect x="176" y="58" width="6" height="4" fill="#0E1B29"/><rect x="6" y="12" width="178" height="34" rx="4" fill="#F6F2E9"/><rect x="16" y="18" width="22" height="12" fill="#1B3B6F"/><rect x="48" y="18" width="22" height="12" fill="#1B3B6F"/><rect x="80" y="18" width="22" height="12" fill="#1B3B6F"/><rect x="112" y="18" width="22" height="12" fill="#1B3B6F"/><rect x="144" y="18" width="22" height="12" fill="#1B3B6F"/><circle cx="178" cy="38" r="3.5" fill="#F5A623"/><rect x="6" y="40" width="178" height="6" fill="#B8292F"/><rect x="6" y="46" width="178" height="4" fill="#12263A"/><circle cx="30" cy="50" r="4" fill="#12263A"/><circle cx="30" cy="50" r="2" fill="#F5A623"/><circle cx="160" cy="50" r="4" fill="#12263A"/><circle cx="160" cy="50" r="2" fill="#F5A623"/>`,
+  // REV 15: the locomotive shifts down 6px (body y18..52, wheels
+  // cy56 — now sitting ON the track, which is more correct) to free
+  // the top strip for a crimson "3-DAY" chip at (4,2) — chip bottom
+  // y17, loco roof y18, 1px clear (PILL_COLLISION).
+  train: `<rect x="0" y="52" width="190" height="16" fill="#12263A"/><rect x="0" y="52" width="190" height="3" fill="#0E1B29"/><rect x="8" y="58" width="6" height="4" fill="#0E1B29"/><rect x="32" y="58" width="6" height="4" fill="#0E1B29"/><rect x="56" y="58" width="6" height="4" fill="#0E1B29"/><rect x="80" y="58" width="6" height="4" fill="#0E1B29"/><rect x="104" y="58" width="6" height="4" fill="#0E1B29"/><rect x="128" y="58" width="6" height="4" fill="#0E1B29"/><rect x="152" y="58" width="6" height="4" fill="#0E1B29"/><rect x="176" y="58" width="6" height="4" fill="#0E1B29"/>${chip(4, 2, '3-DAY', '#B8292F')}<rect x="6" y="18" width="178" height="34" rx="4" fill="#F6F2E9"/><rect x="16" y="24" width="22" height="12" fill="#1B3B6F"/><rect x="48" y="24" width="22" height="12" fill="#1B3B6F"/><rect x="80" y="24" width="22" height="12" fill="#1B3B6F"/><rect x="112" y="24" width="22" height="12" fill="#1B3B6F"/><rect x="144" y="24" width="22" height="12" fill="#1B3B6F"/><circle cx="178" cy="44" r="3.5" fill="#F5A623"/><rect x="6" y="46" width="178" height="6" fill="#B8292F"/><rect x="6" y="52" width="178" height="4" fill="#12263A"/><circle cx="30" cy="56" r="4" fill="#12263A"/><circle cx="30" cy="56" r="2" fill="#F5A623"/><circle cx="160" cy="56" r="4" fill="#12263A"/><circle cx="160" cy="56" r="2" fill="#F5A623"/>`,
   storm: `<path d="M20 8 L16 16 M40 6 L36 14 M150 8 L146 16 M170 6 L166 14" stroke="#D8CFC0" stroke-width="2" opacity="0.7"/><polygon points="10,60 55,14 100,60" fill="#F6F2E9"/><polygon points="48,22 55,14 62,22" fill="#FFFFFF"/><polygon points="85,60 140,8 190,60" fill="#D8CFC0"/><polygon points="133,18 140,8 147,18" fill="#FFFFFF"/><rect x="0" y="60" width="190" height="8" fill="#232E3D"/>${chip(4, 4, '3,915', '#9E3D00')}`,
   // REV 13: Ottawa climate-gap chart — five navy bars rise toward a
   // dashed crimson 2030 target line they never reach; a double arrow
@@ -443,8 +488,11 @@ const MEDIUM = {
   // the GAP between the line and the tallest bar top (y 32).
   capitol: `<rect x="0" y="60" width="190" height="8" fill="#BFD9E8"/>${chip(119, 4, '2030 GAP', '#B8292F')}<line x1="12" y1="22" x2="178" y2="22" stroke="#B8292F" stroke-width="2" stroke-dasharray="5 3"/><rect x="14" y="48" width="22" height="12" fill="#1B3B6F"/><rect x="42" y="44" width="22" height="16" fill="#1B3B6F"/><rect x="70" y="40" width="22" height="20" fill="#1B3B6F"/><rect x="98" y="36" width="22" height="24" fill="#1B3B6F"/><rect x="126" y="32" width="22" height="28" fill="#1B3B6F"/><line x1="164" y1="24" x2="164" y2="30" stroke="#B8292F" stroke-width="2.5"/><polygon points="160,28 168,28 164,23" fill="#B8292F"/><polygon points="160,26 168,26 164,31" fill="#B8292F"/>`,
   globe: `<circle cx="95" cy="28" r="24" fill="#F6F2E9"/><path d="M76 22 Q84 12 92 16 Q100 10 108 20 Q112 28 104 34 Q96 42 86 38 Q76 34 76 22 Z" fill="#0D5C60"/><path d="M84 42 Q92 38 100 42 Q96 48 88 46 Z" fill="#0D5C60"/><circle cx="95" cy="28" r="24" fill="none" stroke="#12263A" stroke-width="2"/><rect x="0" y="52" width="190" height="12" fill="#B8292F"/><text x="95" y="61" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">&gt;2.05°C</text>`,
-  missile: `<rect x="0" y="54" width="190" height="14" fill="#E0C9A6"/><ellipse cx="24" cy="10" rx="10" ry="4" fill="#FFFFFF" opacity="0.9"/><rect x="140" y="30" width="40" height="24" fill="#334155"/><rect x="146" y="35" width="6" height="7" fill="#F6F2E9"/><rect x="156" y="35" width="6" height="7" fill="#F6F2E9"/><rect x="166" y="35" width="6" height="7" fill="#F6F2E9"/><polygon points="60,58 150,10 158,18 68,64" fill="#9E3D00"/><polygon points="150,10 168,4 158,18" fill="#9E3D00"/><polygon points="60,58 52,66 68,64" fill="#9E3D00"/><path d="M48 62 L56 50 L62 60 L68 52 L66 64 L54 64 Z" fill="#E8590C"/><circle cx="58" cy="60" r="3" fill="#F5A623"/>`,
-  ballot: `<circle cx="165" cy="12" r="8" fill="#F5A623"/><ellipse cx="120" cy="10" rx="10" ry="4" fill="#FFFFFF" opacity="0.9"/><rect x="30" y="10" width="2" height="26" fill="#334155"/><rect x="32" y="10" width="16" height="5" fill="#1E6B45"/><rect x="32" y="15" width="16" height="5" fill="#F5A623"/><rect x="32" y="20" width="16" height="5" fill="#B8292F"/><path d="M0 44 Q50 32 95 44 Q140 52 190 42 L190 68 L0 68 Z" fill="#2E6B45"/><path d="M0 52 Q55 42 105 52 Q145 58 190 50 L190 68 L0 68 Z" fill="#1E4D2B"/><rect x="72" y="28" width="46" height="26" fill="#1B3B6F"/><rect x="84" y="24" width="22" height="4" fill="#F6F2E9"/><path d="M80 44 L88 50 L108 36" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
+  missile: `<rect x="0" y="54" width="190" height="14" fill="#E0C9A6"/><ellipse cx="24" cy="10" rx="10" ry="4" fill="#FFFFFF" opacity="0.9"/><rect x="140" y="30" width="40" height="24" fill="#334155"/><rect x="146" y="35" width="6" height="7" fill="#F6F2E9"/><rect x="156" y="35" width="6" height="7" fill="#F6F2E9"/><rect x="166" y="35" width="6" height="7" fill="#F6F2E9"/><polygon points="60,58 150,10 158,18 68,64" fill="#9E3D00"/><polygon points="150,10 168,4 158,18" fill="#9E3D00"/><polygon points="60,58 52,66 68,64" fill="#9E3D00"/><path d="M48 62 L56 50 L62 60 L68 52 L66 64 L54 64 Z" fill="#E8590C"/><circle cx="58" cy="60" r="3" fill="#F5A623"/>${chip(4, 4, '4 HURT', '#B8292F')}`,
+  // REV 15: crimson "2027" chip at (110,4) — top edge, 5px clear of
+  // the sun (x157..173) and 9px above the ballot box (y28); it covers
+  // the decorative cloud (x110..130), which is texture, not a figure.
+  ballot: `<circle cx="165" cy="12" r="8" fill="#F5A623"/><ellipse cx="120" cy="10" rx="10" ry="4" fill="#FFFFFF" opacity="0.9"/><rect x="30" y="10" width="2" height="26" fill="#334155"/><rect x="32" y="10" width="16" height="5" fill="#1E6B45"/><rect x="32" y="15" width="16" height="5" fill="#F5A623"/><rect x="32" y="20" width="16" height="5" fill="#B8292F"/><path d="M0 44 Q50 32 95 44 Q140 52 190 42 L190 68 L0 68 Z" fill="#2E6B45"/><path d="M0 52 Q55 42 105 52 Q145 58 190 50 L190 68 L0 68 Z" fill="#1E4D2B"/><rect x="72" y="28" width="46" height="26" fill="#1B3B6F"/><rect x="84" y="24" width="22" height="4" fill="#F6F2E9"/><path d="M80 44 L88 50 L108 36" stroke="#FFFFFF" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>${chip(110, 4, '2027', '#B8292F')}`,
   // REV 13: Seoul colonnade — a full-width courthouse facade (flat
   // pediment, 6 columns, steps) with a LARGE tilted gavel across the
   // foreground. The Rev 12 flag pole + small gavel sat centered in
@@ -455,7 +503,12 @@ const MEDIUM = {
   // slope at the chip's right edge (x 46) is at y ≈ 17.3, chip bottom
   // 17, ~0.3px clear at a single corner (sub-pixel; verified visually
   // by zoomed crop). Columns start y 26, well below the chip.
-  gavel: `${chip(4, 2, '5-YR', '#B8292F')}<polygon points="8,26 95,6 182,26" fill="#1B3B6F"/><rect x="16" y="26" width="10" height="30" fill="#1B3B6F"/><rect x="44" y="26" width="10" height="30" fill="#1B3B6F"/><rect x="72" y="26" width="10" height="30" fill="#1B3B6F"/><rect x="100" y="26" width="10" height="30" fill="#1B3B6F"/><rect x="128" y="26" width="10" height="30" fill="#1B3B6F"/><rect x="156" y="26" width="10" height="30" fill="#1B3B6F"/><rect x="8" y="56" width="174" height="6" fill="#1B3B6F"/><rect x="4" y="62" width="182" height="6" fill="#94A3B8"/><g transform="rotate(-30 140 42)"><rect x="121" y="35" width="38" height="14" rx="2" fill="#12263A"/><rect x="126" y="37" width="5" height="10" fill="#F6F2E9"/><rect x="148" y="44" width="6" height="18" fill="#12263A"/></g>`,
+  // REV 15: the roof drops 2px AND flattens (apex y6 -> y10, base
+  // y26 -> y28) and the columns drop with it (y28, h28 — base and
+  // steps stay, so nothing is clipped). Slope at x46 is now y20.1,
+  // chip bottom y17 -> 3.1px clear (>= 2.5px, guarded by a
+  // PILL_COLLISION pediment-slope keep-out).
+  gavel: `${chip(4, 2, '5-YR', '#B8292F')}<polygon points="8,28 95,10 182,28" fill="#1B3B6F"/><rect x="16" y="28" width="10" height="28" fill="#1B3B6F"/><rect x="44" y="28" width="10" height="28" fill="#1B3B6F"/><rect x="72" y="28" width="10" height="28" fill="#1B3B6F"/><rect x="100" y="28" width="10" height="28" fill="#1B3B6F"/><rect x="128" y="28" width="10" height="28" fill="#1B3B6F"/><rect x="156" y="28" width="10" height="28" fill="#1B3B6F"/><rect x="8" y="56" width="174" height="6" fill="#1B3B6F"/><rect x="4" y="62" width="182" height="6" fill="#94A3B8"/><g transform="rotate(-30 140 42)"><rect x="121" y="35" width="38" height="14" rx="2" fill="#12263A"/><rect x="126" y="37" width="5" height="10" fill="#F6F2E9"/><rect x="148" y="44" width="6" height="18" fill="#12263A"/></g>`,
   // REV 13: Jayapura barricade — bigger flame, full-width barricade
   // (planks + 3 diagonal braces + posts, x 8..182) behind the
   // '37 DEAD' strip. The Rev 12 flame was small and centered with
@@ -474,7 +527,13 @@ const MEDIUM = {
   // traces run the full width (horizontal runs with 90-degree jogs,
   // plus a red dashed signal trace with an arrowhead). The Rev 12
   // chip floated centered in empty dark navy.
-  chip: `<rect x="12" y="20" width="34" height="34" rx="2" fill="#94A3B8"/><rect x="22" y="30" width="14" height="14" rx="1" fill="#0D7377"/><rect x="26" y="34" width="6" height="6" fill="#FFFFFF"/><rect x="20" y="15" width="3" height="5" fill="#94A3B8"/><rect x="28" y="15" width="3" height="5" fill="#94A3B8"/><rect x="36" y="15" width="3" height="5" fill="#94A3B8"/><rect x="20" y="54" width="3" height="5" fill="#94A3B8"/><rect x="28" y="54" width="3" height="5" fill="#94A3B8"/><rect x="36" y="54" width="3" height="5" fill="#94A3B8"/><rect x="7" y="28" width="5" height="3" fill="#94A3B8"/><rect x="7" y="36" width="5" height="3" fill="#94A3B8"/><rect x="7" y="44" width="5" height="3" fill="#94A3B8"/><path d="M51 26 H100 V16 H150 V22 H182" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M51 34 H80 V44 H120 V38 H170" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M51 42 H110 V52 H160" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M51 50 H90 V60 H140" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M28 15 V8 H60" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M100 10 H140 V6 H180" stroke="#B8292F" stroke-width="2" fill="none" stroke-dasharray="3 2"/><path d="M180 6 L174 3 L176 9 Z" fill="#B8292F"/><circle cx="182" cy="22" r="3" fill="#F5A623"/><circle cx="170" cy="38" r="3" fill="#F5A623"/><circle cx="160" cy="52" r="3" fill="#F5A623"/><circle cx="140" cy="60" r="3" fill="#F5A623"/><circle cx="60" cy="8" r="3" fill="#F5A623"/>`,
+  // REV 15: the IC shifts down 5px (rect y25..59, pins y20..25 /
+  // y59..64, side pads y33/41/49) to free the top-left corner for a
+  // crimson "AI CHIPS" chip at (4,4) — chip bottom y19, top pins
+  // y20, 1px clear. The "M28 15 V8 H60" trace + its (60,8) dot are
+  // deleted: the chip covers that whole corner (the scene keeps 4
+  // gold traces + the red signal trace).
+  chip: `${chip(4, 4, 'AI CHIPS', '#B8292F')}<rect x="12" y="25" width="34" height="34" rx="2" fill="#94A3B8"/><rect x="22" y="35" width="14" height="14" rx="1" fill="#0D7377"/><rect x="26" y="39" width="6" height="6" fill="#FFFFFF"/><rect x="20" y="20" width="3" height="5" fill="#94A3B8"/><rect x="28" y="20" width="3" height="5" fill="#94A3B8"/><rect x="36" y="20" width="3" height="5" fill="#94A3B8"/><rect x="20" y="59" width="3" height="5" fill="#94A3B8"/><rect x="28" y="59" width="3" height="5" fill="#94A3B8"/><rect x="36" y="59" width="3" height="5" fill="#94A3B8"/><rect x="7" y="33" width="5" height="3" fill="#94A3B8"/><rect x="7" y="41" width="5" height="3" fill="#94A3B8"/><rect x="7" y="49" width="5" height="3" fill="#94A3B8"/><path d="M51 26 H100 V16 H150 V22 H182" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M51 34 H80 V44 H120 V38 H170" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M51 42 H110 V52 H160" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M51 50 H90 V60 H140" stroke="#94A3B8" stroke-width="1.5" fill="none"/><path d="M100 10 H140 V6 H180" stroke="#B8292F" stroke-width="2" fill="none" stroke-dasharray="3 2"/><path d="M180 6 L174 3 L176 9 Z" fill="#B8292F"/><circle cx="182" cy="22" r="3" fill="#F5A623"/><circle cx="170" cy="38" r="3" fill="#F5A623"/><circle cx="160" cy="52" r="3" fill="#F5A623"/><circle cx="140" cy="60" r="3" fill="#F5A623"/>`,
 };
 
 const MEDIUM_BG = {

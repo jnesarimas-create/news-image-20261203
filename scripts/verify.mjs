@@ -28,7 +28,13 @@
 //      MEDIANCUT evicted the purple in Rev 13 (only ~300px of
 //      1,048,576). This step asserts the PLTE chunk contains the
 //      locked colours and that entry.png is a palette (colour type
-//      3) file — the deliverable IS the quantized file.
+//      3) file — the deliverable IS the quantized file. REV 15: the
+//      locked set grows (all 11 Hero 02 bar fills + the two halo
+//      blends #402637/#582635 + Kyiv sky #C9D9EA + mall facade
+//      #A9C3D4) and the quantizer switches to dither=NONE —
+//      Floyd-Steinberg stippled the flat hero areas at 1024px
+//      (Chromium AA gives the pre-quantize render 32,226 distinct
+//      colours). This step asserts the expanded locked set too.
 //   2. The renderer's in-page audit passes: zero text overflows, zero
 //      pin overlaps (main map >= 18px centre-to-centre, inset >= 20px),
 //      nothing out of bounds, and per-class story-text floors (heroes
@@ -85,6 +91,10 @@
 //      bold navy badge above the hemicycle (not a data-viz title),
 //      and PILL_COLLISION gains the warming hero pill ('>2.05°C'),
 //      capitol '2030 GAP', bitcoin '-14%' and gavel '5-YR' chips.
+//      REV 15: PILL_COLLISION gains train '3-DAY', missile '4 HURT',
+//      ballot '2027' and chip 'AI CHIPS' (9 of 10 mediums now carry
+//      corner stat chips) + a pediment-slope keep-out that enforces
+//      the gavel '5-YR' chip's >= 2.5px clearance.
 // Exits 0 only when every check passes. Authored from scratch.
 
 import { execFile } from 'node:child_process';
@@ -254,11 +264,15 @@ async function main() {
   // muddy grey). The locked-palette quantizer (scripts/quantize.py)
   // must keep every semantic colour in the palette exactly. A
   // non-palette entry.png (e.g. an unquantized render) fails here —
-  // the deliverable IS the quantized file.
+  // the deliverable IS the quantized file. REV 15: the locked set
+  // grows — all 11 Hero 02 bar fills, the two halo blends, Kyiv
+  // sky + mall facade. Every colour listed here has real pixels in
+  // the render (bars/halo/sky/facade are large flat areas), so an
+  // oxipng trim cannot drop one without the render itself changing.
   if (parsed.ok && parsed.colorType === 3) {
     if (!parsed.palette || parsed.palette.length === 0) failures.push('quantized entry.png has no PLTE chunk');
     else {
-      const locked = ['#7E3E6E', '#9E3D00', '#1B3B6F', '#1E6B45', '#6B4A1F', '#0D7377', '#1B3B6F', '#12263A', '#B8292F', '#F5A623', '#334155'];
+      const locked = ['#7E3E6E', '#9E3D00', '#1B3B6F', '#1E6B45', '#6B4A1F', '#0D7377', '#1B3B6F', '#12263A', '#B8292F', '#F5A623', '#334155', '#1E7A5E', '#3D8A4A', '#6B9A3D', '#A8A030', '#D8A020', '#E8730C', '#D43D1F', '#402637', '#582635', '#C9D9EA', '#A9C3D4'];
       const missing = [...new Set(locked)].filter((c) => !parsed.palette.includes(c));
       if (missing.length > 0) failures.push(`palette missing locked colours: ${missing.join(', ')} (quantizer evicted a semantic colour)`);
       else notes.push(`palette: ${parsed.palette.length} entries, locked colours present incl. Culture #7E3E6E`);
