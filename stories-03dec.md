@@ -1,6 +1,69 @@
-# World News — Thursday 3 December 2026 (Rev 8 verified dataset)
+# World News — Thursday 3 December 2026 (Rev 10 verified dataset)
 
 Research for make.fun bounty **news-image-20261203** ($100, final round Fri 2026-12-05 00:00 UTC).
+Rev 10: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 10 vs Rev 9 (Gemini re-audit HOLD 01:40: P vs Rev 8 28–36%,
+vs #1 38–46% (down from Rev 8's 46–54%), vs Cut Line 82–88%; vs
+Rev 8 1 WIN / 1 TIE / 3 LOSS — Title TIE, Thumbnail Hero LOSS,
+Visual/Scene Variety LOSS, Cleanliness LOSS, Dossier WIN. The ~72px
+CONFIRMED/REPORTED pills stamped over all 11 96x68 card artworks
+were a SEVERE regression at 300px: a green bar across the Card 7
+globe, green fusing with the Card 12 coin and slicing the crash
+arrow, the navy pill decapitating Card 3's dome/flag and the green
+burying its colonnade — the Rev 8 projection of 55–62% vs #1
+explicitly assumed clean non-overlapping pills, which Rev 9 did not
+deliver. Rev 9 NOT submitted; Rev 8 stays live. Fix #1: move
+verification pills OUT of all artwork into open text whitespace —
+leads carry the full word right-aligned on the .lead-src line (flex
+row: source left, coloured pill right — Lead 1 "• REPORTED" slate,
+Lead 2 "✓ CONFIRMED" green), cards carry a compact coloured mark by
+the .card-src (green ✓ = CONFIRMED, slate • = REPORTED, 10px bold
+white on a solid chip, ≥4.5:1). Stat pills survive ONLY with zero
+art overlap: Card 3 as a 13px navy bottom strip y:55..68 ("543→850",
+10px bold white) with the parliament shifted up to y:4..53 (dome
+r8 cy 18, roof apex y 12, columns y 32..48, base y 48..53); Card 5
+"3,915" in open dark sky top-left x:4,y:4; Card 11 "37 DEAD" as a
+13px crimson bottom strip y:55..68 with the barricade shifted up 3px
+(y:39..55, flame bottom y 38); the two lead stat pills sit on
+genuinely empty background ("1 TANKER HIT" on open sea y 112..127,
+hull ends y 92; "4 KILLED" on wet street y 112..127, building ends
+y 92 — the one debris rect under the chip was deleted). RETAINED
+from Rev 9: Card 10 detail "Supreme Court confirms Kim Keon Hee's
+5-year bribery term." + the verbatim parity check in verify.mjs +
+the Cards 8/10/12 horizon grounds. Fix #3 housekeeping: the
+sbs-300.png script (tmp/make-sbs-300.py) now fetches the LIVE
+leaderboard and pulls #1 bang-milidik (light masthead, "5 killed",
+entry 01a2418d) — Rev 9's side-by-side right panel was actually #2
+ade-alam; render.mjs:2 bumped to REV 10; a pill-vs-art collision
+gate is added in verify.mjs (PILL_COLLISION from icons.mjs: 5
+in-art pills/strips vs 10 keep-out rects, zero collisions); the
+in-page audit now also asserts zero overflow on .card-head and
+.lead-src (the rows carrying the new marks). entry.png 601,265 B
+(2.8% over the ~585 KB target: the Card 3 / Card 11 strips cost
+~9 KB and the verification marks ~7 KB, measured by a no-marks
+render at 594,092 B; oxipng -o 6 saves 0 bytes over -o 4, so the
+size is content, not the optimizer; the 1 MiB cap is the hard
+limit, verify.mjs gates leanness at 620,000 B). Projected P vs
+Rev 8 ~68–75%, P vs #1 ~52–58%. Fix #2 (3-wide hero-banner
+prototype, Rev 10B) is a SEPARATE branch — NOT in this build.
+Rev 9: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 9 vs Rev 8 (Gemini re-audit APPROVE 01:10: P vs Rev 6 78–85%, vs #1
+46–54% — now a near-50/50 coin-flip, vs Cut Line 88–93%; vs Rev 6 5 WIN,
+vs #1 2 WIN / 2 TIE / 1 LOSS (scene variety still the only losing axis),
+vs Cut Line 5 WIN. Rev 8 SUBMITTED as the live entry. Fix #2 FIRST:
+restore "5-year" on Card 10 (detail now "Supreme Court confirms Kim Keon
+Hee's 5-year bribery term.", 58 chars) + sync Cards 5, 6, 9, 10 (and
+Card 4) strings to match stories-final.json verbatim + automated parity
+check in verify.mjs. Fix #1: in-scene stat callout pills (≥10px,
+≥4.5:1 WCAG) on the 5 most visual scenes (Lead 1 "1 TANKER HIT",
+Lead 2 "4 KILLED" crimson, Card 3 "543→850" navy, Card 5 "3,915" rust,
+Card 11 "37 DEAD" crimson) + verification pills (Lead 1 "REPORTED" vs
+Lead 2 "CONFIRMED"; cards CONFIRMED green / REPORTED slate) on Leads
+1–2 and Cards 3–13 + full 0..96 horizon backgrounds on the 3 simplest
+light-tile scenes (Card 8 missile, Card 10 gavel, Card 12 bitcoin).
+Projected P vs #1 55–62%. Fix #3 (optional): top-3 hero banner A/B
+prototype in a separate branch — NOT in this build unless it verifies
+clean after Fix #1 + Fix #2.
 Rev 8: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
 Rev 8 vs Rev 7 (Gemini re-audit HOLD 00:48: P vs Rev 6 68–75% — clears the
 65% bar but FAILS the zero-regressions gate; P vs #1 42–50%; Cleanliness
@@ -200,13 +263,13 @@ mall". Figures are AP-verified: 4 killed / 12 wounded at the mall,
 
 ### Cards (11)
 3. **India upper house backs 850-seat bill** — Rajya Sabha passes bill 177–65; Lok Sabha grows 543 to 850. Reuters · 09:16 · New Delhi (28.61N, 77.21E) · Politics · Asia · scene parliament
-4. **Kim ends 3-day China visit in Tianjin** — After talks with Xi in Beijing, Kim tours Tianjin port and heads home as visit ends. Reuters · 07:48 · Tianjin (39.08N, 117.20E) · Politics · Asia · scene train
-5. **Nepal declares 3,915 missing flood victims dead** — Authority declares August flood missing dead; toll now 5,366. Reuters · 11:42 · Kathmandu (27.72N, 85.32E) · Disaster · Asia · scene storm
-6. **Carney says Canada will miss 2030 climate goal** — PM unveils Net-Zero Agenda as House passes Bill C-39. Reuters · 17:03 · Ottawa (45.42N, -75.70E) · Politics · North America · scene capitol
+4. **Kim ends 3-day China visit in Tianjin** — After Xi talks in Beijing, Kim tours Tianjin port and heads home. Reuters · 07:48 · Tianjin (39.08N, 117.20E) · Politics · Asia · scene train
+5. **Nepal declares 3,915 missing dead** — Authority declares August flood missing dead; toll now 5,366. Reuters · 11:42 · Kathmandu (27.72N, 85.32E) · Disaster · Asia · scene storm
+6. **Canada will miss 2030 climate goal** — PM unveils Net-Zero Agenda as House passes Bill C-39. Reuters · 17:03 · Ottawa (45.42N, -75.70E) · Politics · North America · scene capitol
 7. **November first month past 2°C** — Copernicus: November averaged >2.05°C above pre-industrial, a first. AP · 06:55 · Reading, UK (51.45N, -0.98E) · Science · Europe · scene globe
 8. **Missile debris hits Riyadh office; 4 hurt** — Saudi forces intercept the missile; debris injures four in Riyadh. AFP · 18:25 · Riyadh (24.71N, 46.68E) · Conflict · Middle East · scene missile
-9. **Ethiopia votes to become a presidential system** — Parliament approves the shift; Abiy to become president in April 2027. Reuters · 11:00 · Addis Ababa (9.01N, 38.75E) · Politics · Africa · scene ballot
-10. **S. Korea upholds ex-first lady's term** — Supreme Court confirms Kim Keon Hee's term for taking bribes for favours. AP · 01:45 · Seoul (37.57N, 126.98E) · Politics · Asia · scene gavel
+9. **Ethiopia votes for presidential system** — Parliament approves the shift; Abiy to become president in April 2027. Reuters · 11:00 · Addis Ababa (9.01N, 38.75E) · Politics · Africa · scene ballot
+10. **S. Korea upholds ex-first lady's term** — Supreme Court confirms Kim Keon Hee's 5-year bribery term. AP · 01:45 · Seoul (37.57N, 126.98E) · Politics · Asia · scene gavel
 11. **At least 37 killed in Papua unrest** — Riots sweep Indonesia's Papua region; police confirm the toll. Reuters · 12:40 · Jayapura (-2.53S, 140.72E) · Conflict · Oceania · scene flamebig
 12. **Bitcoin plunges 14% to a two-year low** — Crypto market value drops below $2 trillion as bitcoin sinks to a low. Reuters · 21:00 · New York (40.71N, -74.01W) · Economy · North America · scene bitcoin
 13. **Nvidia chief grilled over chip smuggling** — Jensen Huang testifies on illicit chip shipments to China. Reuters · 15:00 · Washington (38.91N, -77.04W) · Science · North America · scene chip
