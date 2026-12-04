@@ -1,0 +1,202 @@
+# World News — Thursday 3 December 2026 (Rev 4 verified dataset)
+
+Research for make.fun bounty **news-image-20261203** ($100, final round Fri 2026-12-05 00:00 UTC).
+Rev 4: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 4 vs Rev 3 (Gemini re-audit HOLD 22:36: P vs Rev 2 86–92%, vs #1
+26–34%, vs Cut Line 64–72% — gate fails ONLY on 3 new layout
+regressions, all probe-verified): (1) map-index overflow 197px in a
+174px column, "25 NIZHNEKAMSK" ending 13.7px past the panel border —
+fixed by index abbreviations (HORMUZ, NIZHNEK.) + overflow:hidden +
+horizontal-overflow assertions; (2) inset leader lines drawn ON TOP of
+badges — fixed by painting background → marks → badges → frame, leaders
+thinned to navy 1.1 / 0.75 opacity; (3) wire Row 4 bottom 1px above the
+footer — fixed by .briefs top 800, .brief 39px, .b-head max-height 27px
+(Row 4 now clears the footer by 11px). Also: Lead 2 mall scene redrawn
+as a dusk editorial scene; Lead 2 detail tightened to the AP-verified
+toll; DATE CHECK gains a second line; Card 11 redrawn as a riot
+vignette; inset pins re-anchored onto their own countries; every
+rendered text is now >=10px and the audit measures the true minimum
+across ALL leaf text. Pin 10 (Seoul): Gemini's suggested 4–5px WEST
+nudge is REFUTED by the projection math — [328,48] is lon 124.33 and
+[327,48] is lon 123.40, both in the Yellow Sea (onLand false, probed);
+the current centre (lon 128.04, lat 38.20) is on land (onLand true).
+Korea is ~3px wide at this scale vs the 15px badge, so the disc
+inevitably overlaps sea on both sides; the centre is what the land gate
+checks. Hint moved 1px to the exact true spot [331,49].
+Rev 2 had 30 stories; Rev 3 drops brief 26 (EU ministers curb visas for
+Russians, Brussels) — Politics was over-represented (14 of 30) and the
+story is the least distinctive Politics brief — and renumbers old 27–30
+to 26–29. 29 stories matches #1 ade-alam and #2 jakadul exactly.
+Researched 4 Dec 2026, ~21:15–22:30 WIB, via news-vertical web search
+(Just Security Early Edition Dec 3, Journal of Occurrences evening brief,
+Reuters/AP/AFP/BBC/UPI/Bloomberg wires, WMO, official ministry releases).
+
+## Field meta (parent verified vs live leaderboard API — overrides Gemini)
+
+- #1 ade-alam: 29 stories + 13 drawn scenes, win rate 99.17% (12W-0L).
+- #2 jakadul: 29 stories. Top-10 range 29–43 stories; cut line ~29–35.
+- Bar is ~29–30 stories + 13 scenes, NOT 40+. Story count past ~30 has
+  diminishing returns; scene quality, layout, factual correctness decide.
+- Judge: z-ai/glm-5.3-flash, no news feed, image must name the day and be
+  legible at ~300px (RULES.txt).
+
+## Date-purity notes (items that look Dec 3 but are NOT)
+
+- **Mauritania migrant boat, 224 dead: FAIL — 1 Dec.** Wikipedia infobox
+  dates the disaster 1 Dec 2026; BBC/Reuters/AP all reported it Tue 1 Dec
+  (50 dead first, >100, then 224 via BBC that afternoon); IOM statement
+  2 Dec. The 224 figure was given to the BBC on 1 Dec. DROPPED (muse3
+  also excluded it as another day's news).
+- **Spotify Wrapped (Bad Bunny 5th time): FAIL — 2 Dec release.** DROPPED.
+- **Brent oil tops $96: FAIL — 2 Dec.** Brent breached $96 Wed 2 Dec
+  ($96.20); on 3 Dec it traded $95.67–$95.87. DROPPED.
+- **US ultra-processed food definition: FAIL — 2 Dec.** HHS/USDA press
+  release datelined 2 Dec. DROPPED.
+- **Pentagon China space-weapon test: FAIL — test late Oct, reported 1 Dec.**
+  DROPPED.
+- **Nobel Peace Prize chair (Frydnes) ousted: EXCLUDED — announced 2 Dec.**
+  Labour announced the non-renewal Wed 2 Dec; BBC/CNBC reported it 3 Dec
+  and Trump celebrated Thu 3 Dec, but the decision itself is 2 Dec.
+- **Sparta Prague 1–3 Bournemouth: FAIL — 5 Nov.** Europa League matchday 4,
+  played 5 Nov 2026 (BBC page re-crawled 3 Dec). DROPPED.
+- **Big Tech / NSA post-quantum encryption call: Dec 2.** NOT used.
+- **Nepal 3,915 missing declared dead: PASS — declaration Thu 3 Dec.**
+  Rev 1 wrongly excluded it as Dec 2 ("yesterday" in the Dec 3 Early
+  Edition referred to the process starting, not the declaration).
+  Reuters/AP/CNN all dateline the NDRRMA declaration 3 Dec.
+- **Kyiv evening toll 6 killed / 53 injured: NOT a separate event.** UPI's
+  6/53 is the Dec 3 day total for Kyiv city + oblast, INCLUDING the 4 Obolon
+  mall deaths. Do not list it as a second Kyiv strike (would double-count).
+- **SCOTUS assault-weapons hearing: FAIL — Wed 2 Dec** (AP/CNN).
+- **Canada NEXCOL export-permit system offline: FAIL — breach Nov 25,**
+  restored Nov 28, disclosed Nov 30; Dec 3 was only a status update.
+- **Cyclone Xavier re-forms: FAIL — re-named Fri 4 Dec** (RNZ/MetService);
+  still a disturbance on Dec 2–3.
+- **Australia Hunter Valley coal-mine approval: FAIL — signed Dec 2,**
+  announced/reported Dec 3 (date trap; dropped under strict rule).
+- **Trump 63 pardons (Dec 3, AP): verified but NOT used** — Washington pin
+  would collide with the Nvidia card (same DC location); spare.
+- **Venezuela quake recovery bill $21.95bn (Reuters/UN, Dec 3): verified
+  but NOT used** — La Guaira pin sits ~2 km from the González Maiquetía
+  pin; spare.
+- **Kyiv wounded count — VERIFIED AGAINST THE WIRES 22:23 WIB Dec 4 (do NOT
+  re-adjudicate from secondhand claims):** the wires report DIFFERENT
+  scopes, and only ONE figure is mall-specific. **AP** (Yana Bzot, evening
+  roundup published Dec 3 19:30 CST): "The Russian strike on a shopping
+  mall in Kyiv killed four civilians and wounded 12 others, the city's
+  military administration said on social media. Elsewhere in the capital,
+  another civilian was killed and 11 others were wounded." → **mall:
+  4 killed / 12 wounded; city-wide: 5 killed / 23 wounded.** **Reuters**
+  (Valentyn Ogirenko, Dec 3): "A missile hit the roof of a shopping center
+  in Obolon... Twenty people were taken for treatment in the city's
+  hospitals" — the 20 is CITY-wide hospital admissions, NOT mall-scoped;
+  "a fifth person had been killed during the morning's attacks, but did
+  not specify where." **26** is the OBOLONSKYI DISTRICT figure (KCMA:
+  26 injured in the district, 17 inpatient) — it includes a SECOND strike
+  in Obolon district near a different shopping center (Reuters confirms
+  the second strike). Anchors #13/#18 writing "26 hurt" as the MALL toll
+  conflate district with mall. Rev 3 uses the single AP-verified mall
+  figure, scope labelled explicitly: "12 hurt at the mall". No second
+  number is used. AP never said "Ballistic missile" — headline keeps
+  Reuters' "missile" (Reuters: "A missile hit the roof").
+- **2°C attribution — nuance:** the 2.05°C November figure is preliminary
+  Copernicus data first analysed Dec 2 (AFP); AP's story ran Dec 3 06:55 UTC
+  and that is what the card cites (source AP, not WMO). The WMO El Niño
+  announcement is a separate Dec 3 story (brief 18). Rev 3 writes
+  ">2.05°C" per AP and softens DATE CHECK to "Verified 3 Dec 2026 wire
+  & official reports" (defensible: data published Dec 2, reported Dec 3).
+- **Hormuz: PASS — distinct Dec 3 event.** Reuters Thu 3 Dec (single tanker,
+  IRGC statement Thursday) is separate from the Fri 4 Dec IRGC announcement
+  of three tankers hit since Thursday night. Headline attributes the claim
+  to Iran ("Iran says...") — the claim is unverified independently.
+  Rev 3 time 09:56 UTC = Reuters' actual wire time (09:10 came from an
+  akhbar mirror).
+- **November 2°C: PASS — Copernicus data, AP/CNN reported 3 Dec.**
+  Source is Copernicus (via AP 06:55 UTC), NOT WMO. Rev 1's "WMO" was wrong.
+  Pin: Reading, UK (ECMWF/Copernicus HQ).
+- **India 850: PASS — Rajya Sabha approved Thu 3 Dec, 177–65** (Lok Sabha
+  passed it Tue 1 Dec 363–166; the Dec 3 event is the upper-house passage).
+- **Sudan Nyala (brief 24):** strike ~02:00 local (CAT); Rev 3 stamps it
+  "02:00 CAT" instead of the placeholder-looking "00:00 UTC".
+
+## The 29 stories (2 leads + 11 cards + 16 briefs)
+
+Times are UTC as reported (some approximate to the hour — see notes).
+Headlines ≤12 words; one factual detail line each (cards/leads only).
+
+### LEAD 1 — Conflict · Middle East · Strait of Hormuz
+**Iran says tanker hit mine in Strait of Hormuz**
+IRGC Navy says the tanker exploded on a mine leaving via the southern route under US air cover.
+Source: Reuters · 09:56 UTC · 26.5N, 56.2E
+
+### LEAD 2 — Conflict · Europe · Kyiv
+**Russian missile hits Kyiv shopping centre; 4 killed**
+Obolon mall roof hit; 12 wounded inside (23 across Kyiv), KCMA says.
+Source: AP · 06:20 UTC · 50.45N, 30.52E
+("Oasis" mall name NOT used: neither the AP nor the Reuters wire in
+the record names the mall "Oasis" — Gemini's proposed copy used it,
+but it is unverified against the wires, so the detail says "Obolon
+mall". Figures are AP-verified: 4 killed / 12 wounded at the mall,
+5 killed / 23 wounded city-wide.)
+
+### Cards (11)
+3. **India upper house clears 850-seat parliament bill** — Rajya Sabha passes bill 177–65; Lok Sabha grows 543 to 850. Reuters · 09:16 · New Delhi (28.61N, 77.21E) · Politics · Asia · scene parliament
+4. **Kim ends 3-day China visit in Tianjin** — After talks with Xi in Beijing, Kim tours Tianjin port and heads home as visit ends. Reuters · 07:48 · Tianjin (39.08N, 117.20E) · Politics · Asia · scene train
+5. **Nepal declares 3,915 missing flood victims dead** — Authority declares August flood missing dead; toll now 5,366. Reuters · 11:42 · Kathmandu (27.72N, 85.32E) · Disaster · Asia · scene storm
+6. **Carney says Canada will miss 2030 climate goal** — PM unveils Net-Zero Agenda as House passes Bill C-39. Reuters · 17:03 · Ottawa (45.42N, -75.70E) · Politics · North America · scene capitol
+7. **November first month past 2°C** — Copernicus: November averaged >2.05°C above pre-industrial, a first. AP · 06:55 · Reading, UK (51.45N, -0.98E) · Science · Europe · scene globe
+8. **Houthi missile debris hits Riyadh office; 4 hurt** — Saudi forces intercept the missile; debris injures four in Riyadh. AFP · 18:25 · Riyadh (24.71N, 46.68E) · Conflict · Middle East · scene missile
+9. **Ethiopia votes to become a presidential system** — Parliament approves the shift; Abiy to become president in April 2027. Reuters · 11:00 · Addis Ababa (9.01N, 38.75E) · Politics · Africa · scene ballot
+10. **South Korea upholds ex-first lady's 5-year term** — Supreme Court confirms Kim Keon Hee's term for taking bribes for favours. AP · 01:45 · Seoul (37.57N, 126.98E) · Politics · Asia · scene gavel
+11. **At least 37 killed in Papua unrest** — Riots sweep Indonesia's Papua region; police confirm the toll. Reuters · 12:40 · Jayapura (-2.53S, 140.72E) · Conflict · Oceania · scene flamebig
+12. **Bitcoin plunges 14% to a two-year low** — Crypto market value drops below $2 trillion as bitcoin sinks to a low. Reuters · 21:00 · New York (40.71N, -74.01W) · Economy · North America · scene bitcoin
+13. **Nvidia chief grilled over chip smuggling** — Jensen Huang testifies on illicit chip shipments to China. Reuters · 15:00 · Washington (38.91N, -77.04W) · Science · North America · scene chip
+
+### Briefs (16) — headline + source · time only
+14. **Eisenkot bid to unseat Netanyahu back on track** — Reuters · 08:10 · Jerusalem · Politics · Middle East
+15. **Denmark joins France's nuclear deterrence pact** — Reuters · 13:30 · Copenhagen · Politics · Europe
+16. **Haiti forces retake gang-held sites in Carrefour** — UPI · 16:30 · Port-au-Prince · Conflict · North America
+17. **Mexico arrests four mayors in graft sweep** — Bloomberg · 17:20 · Mexico City · Politics · North America
+18. **El Niño now strongest since the 1950s** — WMO · 10:15 · Geneva · Disaster · Europe
+19. **Brazil blocks 2,715 pirate sites in global sweep** — MJSP (Brazil Ministry of Justice, official) · 12:00 approx · Brasília · Politics · South America
+20. **Germany summons Russian envoy over embassy blast** — Reuters · 09:00 approx · Berlin · Politics · Europe
+21. **Moscow summons UK, French envoys over fake call** — Reuters · 16:00 approx · Moscow · Politics · Europe
+22. **Gaza force chief: 500 troops ready in 60 days** — AP · 12:49 · Rafah · Conflict · Middle East
+23. **González returns to Venezuela after two-year exile** — Reuters · 15:00 approx · Caracas (departure from Madrid reported Thu 3 Dec; landed Maiquetía late Thu local) · Politics · South America
+24. **Drone hits UN guesthouse in Nyala, Sudan** — UN · 02:00 CAT (strike ~02:00 local; UN/OCHA statement; no deaths, casualty reports conflict) · Conflict · Africa
+25. **Ukraine strikes Taneco refinery deep inside Russia** — Ukrainian General Staff (official) · 11:07 · Nizhnekamsk (AVT-9 unit + RVS-2000 tank hit, claim published Dec 3) · Conflict · Europe
+26. **Syria navy chief killed at Saudi base** — Reuters · 08:00 approx · Jeddah area (base not officially named — pin approximate; official line "training accident", AP/Reuters sources say Houthi strike; DISTINCT from the Riyadh debris incident — different place/time/victims) · Conflict · Middle East
+27. **Philippines, Japan, Australia hold first defence talks** — Philippines DND (official) · 12:00 approx · Manila (first-ever virtual trilateral, Dec 3; Japan confirmed Dec 4 "yesterday") · Conflict · Asia
+28. **Gambia campaign ends as Barrow seeks third term** — AP · 11:47 · Banjul (campaigning ends ahead of Sat Dec 5 vote) · Politics · Africa
+29. **Russell Brand appeals rape conviction, 10-year term** — AP · 23:00 approx · London · Culture · Europe
+    (Met Police confirmed late Thu 3 Dec; Reuters Dec 4 is follow-up.)
+
+### Dropped in Rev 3
+- **EU ministers curb visas for Russians** (old brief 26) — Politics
+  over-represented; least distinctive Politics brief. Brussels pin removed,
+  which also eases the Europe inset cluster.
+- **González promotion considered and rejected:** promoting it to a 12th
+  card would break the 3×4 card grid (12 cards + DATE CHECK = 13 cells);
+  a 4-column card grid would shrink cards and risk text overflow. It
+  stays a wire brief.
+
+## Breadth matrix (29 stories)
+
+- Regions: Europe 8 · Middle East 5 · Asia 5 · North America 5 · Africa 3 ·
+  South America 2 · Oceania 1 — 7 regions = 6 continents (Middle East folds
+  into Asia for the masthead claim).
+- Beats: Conflict 10 · Politics 13 · Disaster 2 · Science 2 · Economy 1 ·
+  Culture 1 — all 6 covered.
+
+## Time-approximation notes
+
+- Hormuz 09:56 UTC = Reuters wire time (~04:56 ET); the 09:10 in Rev 2
+  came from an akhbar mirror timestamp (11:10 +02:00).
+- India 09:16 UTC from the 2:46 PM IST Rajya Sabha vote.
+- Kim 07:48 UTC approx (Chinese FM confirmation reported 16:48 KST).
+- Nepal 11:42 UTC approx (AnewZ timestamp 15:42 +04:00).
+- 2°C 06:55 UTC = AP story 1:55 AM EST.
+- Brazil 12:00, Germany 09:00, Moscow 16:00, Brand 23:00:
+  approximate to the hour (day-part anchored, exact wire times not stated).
+- Sudan 02:00 CAT = strike time in local time (UTC+2); the UN/OCHA
+  statement followed the same morning.
