@@ -1,7 +1,10 @@
 // verify.mjs — automated pre-submit checks for news-image-20261203,
-// REV 10 (29 stories, 13 scenes, KPI ribbon + 96x68 vignettes, native geometry,
-// stat strips/pills with zero art overlap + verification in text whitespace,
-// horizon backgrounds on Cards 8/10/12).
+// REV 13 (29 stories, 13 scenes, Top-3 hero-banner grammar: 3 wide
+// heroes 320x88 + 10 medium top-banner cards 190x68 + bottom split
+// of world map + dark-navy 2-column wire + orange DATE CHECK bar;
+// heroes are now Kyiv + warming bar-chart + India, display order
+// [2,7,3]; story 1 (Hormuz) is a medium card, roles 3 heroes +
+// 10 cards + 16 briefs).
 //
 // Checks, in order:
 //   1. entry.png is a whole PNG: magic bytes, every chunk CRC valid,
@@ -13,27 +16,47 @@
 //      saves 0 bytes over -o 4, so the size is content, not the
 //      optimizer. The 1 MiB competition cap is the hard limit; the
 //      620 KB gate catches real bloat while allowing the fix).
+//      REV 12: Fix #2 targets <450–500 KB (aim <550 KB); the 620 KB
+//      gate stays as the safety net and the actual size is reported.
+//      REV 13: Fix #3 quantizes to 256 colours (Pillow + oxipng -o 4,
+//      integrated into render.mjs) targeting <559 KB (#1's tiebreak
+//      threshold); the 620 KB gate stays and the actual size is
+//      reported either way — no story content or verification key
+//      was cut to hit it. REV 14: the quantizer is a LOCKED palette
+//      (scripts/quantize.py) — every semantic colour incl. Culture
+//      purple #7E3E6E is locked into the palette first, because plain
+//      MEDIANCUT evicted the purple in Rev 13 (only ~300px of
+//      1,048,576). This step asserts the PLTE chunk contains the
+//      locked colours and that entry.png is a palette (colour type
+//      3) file — the deliverable IS the quantized file.
 //   2. The renderer's in-page audit passes: zero text overflows, zero
 //      pin overlaps (main map >= 18px centre-to-centre, inset >= 20px),
-//      nothing out of bounds, and per-class story-text floors (leads
-//      >= 20px headlines, cards >= 15px headlines / >= 11px detail,
-//      briefs >= 12px, smallest text >= 10px). REV 4 adds: zero
+//      nothing out of bounds, and per-class story-text floors (heroes
+//      >= 20px headlines, mediums >= 15px headlines / >= 11px detail,
+//      briefs >= 11px, smallest text >= 10px). REV 4 adds: zero
 //      HORIZONTAL overflows (.map-panel/.map-index/.mi-grid/.mi-title/
-//      .mi-grid spans — Rev 3's NIZHNEKAMSK spilled 13.7px past the
-//      panel while the audit only checked vertical overflow), inset
-//      SVG Z-order (leader marks must precede badges in document
-//      order), footer clearance >= 8px (Rev 3's wire Row 4 sat 1px
-//      above the footer), zero brief-box overflows, and the TRUE
-//      minimum text size across ALL leaf text nodes >= 10px (Rev 3
-//      only scanned [data-text] and claimed 10px while the pill was
-//      8.5px, pin numbers 9px and thumb labels 7-8px).
+//      .mi-grid spans + .medium-head/.hero-src + .footer — REV 12
+//      Fix #3: the footer is now checked too, Rev 11's audit omitted
+//      it), inset SVG Z-order (leader marks must precede badges in
+//      document order), footer clearance >= 4px (REV 12: DATE CHECK
+//      bottom -> footer top, 6px by design — the old >= 8px gate
+//      measured the wire's last brief), wire-panel fit (the 8-row
+//      dark-navy wire content must fit its 294px panel), DATE CHECK
+//      gap >= 4px, zero brief-box overflows, and the TRUE minimum
+//      text size across ALL leaf text nodes >= 10px (Rev 3 only
+//      scanned [data-text] and claimed 10px while the pill was 8.5px,
+//      pin numbers 9px and thumb labels 7-8px). REV 14 adds: zero
+//      medium-pill VERTICAL overflows — the pill rect must sit >= 1.5px
+//      inside the card bottom (Rev 13 clipped the bottom 3-4px of
+//      every CONFIRMED/REPORTED pill; the h-overflow loop only ever
+//      caught horizontal clipping).
 //   3. Map geometry: every inset pin centre >= 15px clear of the inset
 //      frame (REV 4: pad relaxed 12 -> 8 — see render.mjs; 15px centre
 //      = 7.5px edge clearance, still clearly clear of the frame);
 //      every main-map AND inset pin centre on land; no main-map pin
 //      inside the dashed SEE INSET box or within 8px (r7 + 1) of its
 //      border.
-//   4. Story-data assertions: exactly 29 stories (2 leads + 11 cards
+//   4. Story-data assertions: exactly 29 stories (3 heroes + 10 cards
 //      + 16 briefs), 13 scenes, title numbers match the counts,
 //      date-purity (every story dated 2026-12-03, wire/official
 //      sources only, no brand-only sources), continent coverage
@@ -47,7 +70,9 @@
 //      purple (#7E3E6E / tint #F0DFEB).
 //   6. Byte determinism: two fresh renders produce identical SHA-256.
 //   7. WCAG contrast >= 4.5:1 for every text/background pair the page
-//      uses (computed from the palette, not eyeballed).
+//      uses (computed from the palette, not eyeballed) — REV 12 adds
+//      the wire (white / muted source on dark navy) and the orange
+//      DATE CHECK (navy on #F5A623) pairs.
 //   8. preview_300.png exists and is 300x300.
 //   9. REV 10 — pill-vs-art collision: every surviving in-art pill /
 //      strip (PILL_COLLISION from icons.mjs) must not intersect any
@@ -55,6 +80,11 @@
 //      BOTH dimensions (the Rev 9 failure mode: ~72px pills stamped
 //      over all 11 card artworks, 22–45% of each tile). A strip that
 //      sits below its art (shared boundary, 0px overlap) passes.
+//      REV 12: the geometry is the new hero/medium layout (320x88
+//      heroes, 190x68 mediums). REV 14: Hero 3's '543→850' is now a
+//      bold navy badge above the hemicycle (not a data-viz title),
+//      and PILL_COLLISION gains the warming hero pill ('>2.05°C'),
+//      capitol '2030 GAP', bitcoin '-14%' and gavel '5-YR' chips.
 // Exits 0 only when every check passes. Authored from scratch.
 
 import { execFile } from 'node:child_process';
@@ -63,7 +93,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INSET_WIN, WORLD_WIN, onLand, unproject } from './map-data.mjs';
-import { scene, thumb, PILL_COLLISION } from './icons.mjs';
+import { heroScene, mediumThumb, PILL_COLLISION } from './icons.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -93,6 +123,9 @@ function parsePNG(buf) {
   let off = 8;
   let width = 0;
   let height = 0;
+  let colorType = null;
+  let bitDepth = null;
+  let palette = null;
   const chunks = [];
   while (off + 8 <= buf.length) {
     const len = buf.readUInt32BE(off);
@@ -106,12 +139,23 @@ function parsePNG(buf) {
     if (type === 'IHDR') {
       width = data.readUInt32BE(0);
       height = data.readUInt32BE(4);
+      bitDepth = data[8];
+      colorType = data[9];
+    }
+    // REV 14: capture the PLTE chunk so the post-quantize
+    // pixel-colour assertion can check the locked semantic colours
+    // (Culture purple #7E3E6E) survived quantization exactly.
+    if (type === 'PLTE') {
+      palette = [];
+      for (let i = 0; i + 2 < data.length; i += 3) {
+        palette.push('#' + [data[i], data[i + 1], data[i + 2]].map((v) => v.toString(16).padStart(2, '0')).join('').toUpperCase());
+      }
     }
     off += 12 + len;
     if (type === 'IEND') break;
   }
   if (!chunks.includes('IEND')) return { ok: false, reason: 'missing IEND' };
-  return { ok: true, width, height, chunks };
+  return { ok: true, width, height, chunks, colorType, bitDepth, palette };
 }
 
 // ---- WCAG contrast ---------------------------------------------------------
@@ -136,6 +180,8 @@ const PAIRS = [
   ['card detail', '#2A2F38', '#FFFFFF'],
   ['source lines', '#334155', '#FFFFFF'],
   ['footer purity', '#3A3F47', '#F6F2E9'],
+  ['footer key confirmed', '#1E6B45', '#F6F2E9'],
+  ['footer key reported', '#334155', '#F6F2E9'],
   ['pin number on Conflict', '#FFFFFF', '#9E3D00'],
   ['pin number on Politics', '#FFFFFF', '#1B3B6F'],
   ['pin number on Disaster', '#FFFFFF', '#6B4A1F'],
@@ -148,8 +194,8 @@ const PAIRS = [
   ['beat tag Economy', '#1E6B45', '#FFFFFF'],
   ['beat tag Science', '#0D7377', '#FFFFFF'],
   ['beat tag Culture', '#7E3E6E', '#FFFFFF'],
-  ['lead kicker Conflict', '#9E3D00', '#FFFFFF'],
-  ['lead kicker Politics', '#1B3B6F', '#FFFFFF'],
+  ['hero kicker Conflict', '#9E3D00', '#FFFFFF'],
+  ['hero kicker Politics', '#1B3B6F', '#FFFFFF'],
   ['kpi number', '#12263A', '#FFFFFF'],
   ['kpi label', '#334155', '#FFFFFF'],
   ['kpi label cell', '#B8292F', '#FFFFFF'],
@@ -161,6 +207,13 @@ const PAIRS = [
   ['stat pill rust', '#FFFFFF', '#9E3D00'],
   ['verify pill confirmed', '#FFFFFF', '#1E6B45'],
   ['verify pill reported', '#FFFFFF', '#334155'],
+  // REV 12 — dark-navy wire panel (white headline, muted source,
+  // orange label) and the orange DATE CHECK bar (navy on #F5A623).
+  ['wire headline', '#F6F2E9', '#12263A'],
+  ['wire source', '#B8C4D0', '#12263A'],
+  ['wire label', '#F5A623', '#12263A'],
+  ['datecheck text', '#12263A', '#F5A623'],
+  ['datecheck title', '#12263A', '#F5A623'],
 ];
 
 function run(cmd, args) {
@@ -195,6 +248,24 @@ async function main() {
   if (entryStat.size > 1048576) failures.push(`size: ${entryStat.size} bytes > 1 MiB`);
   // REV 10 leanness gate (see header): target ~585 KB, hard gate 620 KB.
   if (entryStat.size > 620000) failures.push(`size: ${entryStat.size} bytes > 620,000 leanness gate (target ~585 KB)`);
+  // REV 14 — post-quantize pixel-colour assertion (the Rev 13
+  // regression: Pillow's plain MEDIANCUT evicted CULTURE purple
+  // #7E3E6E, turning Pin 29 / Brief 29 / the CULTURE legend square
+  // muddy grey). The locked-palette quantizer (scripts/quantize.py)
+  // must keep every semantic colour in the palette exactly. A
+  // non-palette entry.png (e.g. an unquantized render) fails here —
+  // the deliverable IS the quantized file.
+  if (parsed.ok && parsed.colorType === 3) {
+    if (!parsed.palette || parsed.palette.length === 0) failures.push('quantized entry.png has no PLTE chunk');
+    else {
+      const locked = ['#7E3E6E', '#9E3D00', '#1B3B6F', '#1E6B45', '#6B4A1F', '#0D7377', '#1B3B6F', '#12263A', '#B8292F', '#F5A623', '#334155'];
+      const missing = [...new Set(locked)].filter((c) => !parsed.palette.includes(c));
+      if (missing.length > 0) failures.push(`palette missing locked colours: ${missing.join(', ')} (quantizer evicted a semantic colour)`);
+      else notes.push(`palette: ${parsed.palette.length} entries, locked colours present incl. Culture #7E3E6E`);
+    }
+  } else if (parsed.ok) {
+    failures.push(`entry.png colour type ${parsed.colorType}, expected 3 (palette) — the deliverable must be the quantized file`);
+  }
   const entrySha = createHash('sha256').update(entryBuf).digest('hex');
   notes.push(`entry.png: ${entryStat.size} bytes, sha256 ${entrySha.slice(0, 16)}…`);
 
@@ -208,29 +279,48 @@ async function main() {
     failures.push(`map panel overflow: content ${a.panelOverflow}px taller than the panel (index spills onto the grid)`);
   }
   if (a.minTextPx < 10) failures.push(`smallest story text ${a.minTextPx}px < 10px floor (Rev 2 was 9px)`);
-  // REV 4 — the new in-page checks (see render.mjs for what each
-  // measures). footerClearance is gated at 8px (the render targets
-  // >= 10px); minTextPxAll is the TRUE minimum across every rendered
-  // leaf text node — it must be >= 10px now that every label was
-  // raised (pin numbers, index badges, pill, thumb labels).
+  // REV 12 — the in-page checks (see render.mjs for what each
+  // measures). footerClearance is gated at 4px (DATE CHECK bottom ->
+  // footer top; the render targets 6px — the old >= 8px gate measured
+  // the wire's last brief, which no longer sits above the footer);
+  // wirePanelFit <= 1px and datecheckGap >= 4px are new REV 12 gates
+  // for the fixed-height dark-navy wire panel and the orange bar.
+  // minTextPxAll is the TRUE minimum across every rendered leaf text
+  // node — it must be >= 10px now that every label was raised (pin
+  // numbers, index badges, pill, thumb labels).
   if ((a.hOverflows || []).length > 0) failures.push(`horizontal overflows: ${JSON.stringify(a.hOverflows)}`);
   if (a.insetZOrderOK === false) failures.push('inset SVG Z-order: leader lines/dots render AFTER (on top of) pin badges');
   if (a.insetZOrderOK === undefined) failures.push('audit missing insetZOrderOK');
   if (a.footerClearance === undefined) failures.push('audit missing footerClearance');
-  else if (a.footerClearance < 8) failures.push(`footer clearance: wire Row 4 bottom is ${a.footerClearance}px above the footer, need >= 8px`);
+  else if (a.footerClearance < 4) failures.push(`footer clearance: DATE CHECK bottom is ${a.footerClearance}px above the footer, need >= 4px`);
+  // REV 12 — the 8-row dark-navy wire panel is fixed 294px tall; a
+  // 3-line brief would push the last row past the panel edge (the
+  // panel clips under overflow: hidden). wirePanelFit is
+  // scrollHeight - clientHeight, so <= 1 means it fits. The
+  // bottom-split -> DATE CHECK gap must stay >= 4px.
+  if (a.wirePanelFit === undefined) failures.push('audit missing wirePanelFit');
+  else if (a.wirePanelFit > 1) failures.push(`wire panel overflow: content ${a.wirePanelFit}px taller than the 294px panel`);
+  if (a.datecheckGap === undefined) failures.push('audit missing datecheckGap');
+  else if (a.datecheckGap < 4) failures.push(`DATE CHECK gap: ${a.datecheckGap}px < 4px (bottom split kisses the orange bar)`);
   // REV 7 — grid-to-wire gap (Rev 6's 2px gap let THE WIRE's top rule
   // visually kiss the DATE CHECK tile at 300px). The band must sit
   // centred with a crisp gap matching the 6px card-grid rhythm.
   if (a.gridToWireGap === undefined) failures.push('audit missing gridToWireGap');
   else if (a.gridToWireGap < 5) failures.push(`grid-to-wire gap: ${a.gridToWireGap}px < 5px (THE WIRE kisses DATE CHECK at 300px)`);
   if ((a.briefOverflows || []).length > 0) failures.push(`brief box overflows: ${JSON.stringify(a.briefOverflows)}`);
+  // REV 14 — medium-pill VERTICAL overflow (the Rev 13 regression:
+  // all 10 medium cards clipped the bottom 3-4px of every
+  // CONFIRMED/REPORTED pill). Missing field = the renderer was not
+  // rebuilt with the Rev 14 audit; a non-empty list = a pill is cut.
+  if (a.pillOverflows === undefined) failures.push('audit missing pillOverflows (Rev 14 vertical pill check)');
+  else if (a.pillOverflows.length > 0) failures.push(`medium pill vertical overflows: ${JSON.stringify(a.pillOverflows)}`);
   if (a.minTextPxAll === undefined) failures.push('audit missing minTextPxAll');
   else if (a.minTextPxAll < 10) failures.push(`smallest rendered text ${a.minTextPxAll}px ("${a.minTextPxAllWhere}") < 10px floor`);
-  notes.push(`h-overflows: ${(a.hOverflows || []).length}, inset Z-order OK: ${a.insetZOrderOK}, footer clearance: ${a.footerClearance}px, grid-to-wire gap: ${a.gridToWireGap}px, brief overflows: ${(a.briefOverflows || []).length}, true min text: ${a.minTextPxAll}px ("${a.minTextPxAllWhere || ''}")`);
+  notes.push(`h-overflows: ${(a.hOverflows || []).length}, pill vertical overflows: ${(a.pillOverflows || []).length}, inset Z-order OK: ${a.insetZOrderOK}, footer clearance: ${a.footerClearance}px, grid-to-wire gap: ${a.gridToWireGap}px, brief overflows: ${(a.briefOverflows || []).length}, true min text: ${a.minTextPxAll}px ("${a.minTextPxAllWhere || ''}")`);
   // Per-class story-text floors (at 1024px; ~0.29x at 300px preview).
   const clampFloors = {
-    'lead-head': 20, 'lead-detail': 12, 'card-headline': 15,
-    'card-detail': 11, brief: 12, 'dc-body': 10,
+    'hero-head': 20, 'hero-detail': 12, 'medium-headline': 15,
+    'medium-detail': 11, brief: 11, 'dc-body': 10,
   };
   for (const [cls, floor] of Object.entries(clampFloors)) {
     const got = a.clampMin?.[cls];
@@ -318,8 +408,8 @@ async function main() {
   const briefs = stories.filter((s) => s.role === 'brief');
   const scenes = stories.filter((s) => s.scene).length;
   if (stories.length !== 29) failures.push(`story count: ${stories.length}, expected 29`);
-  if (leads.length !== 2 || cards.length !== 11 || briefs.length !== 16) {
-    failures.push(`roles: ${leads.length} leads + ${cards.length} cards + ${briefs.length} briefs, expected 2 + 11 + 16`);
+  if (leads.length !== 3 || cards.length !== 10 || briefs.length !== 16) {
+    failures.push(`roles: ${leads.length} heroes + ${cards.length} cards + ${briefs.length} briefs, expected 3 + 10 + 16`);
   }
   if (scenes !== 13) failures.push(`scene count: ${scenes}, expected 13`);
   const title = storiesData.title || '';
@@ -347,7 +437,7 @@ async function main() {
   // carry the SAME headline + detail strings as stories-final.json,
   // verbatim. (Rev 8's audit caught sync drift on Cards 5, 6, 9, 10 —
   // the dossier had older wording than the render — and Card 10 had
-  // dropped "5-year" entirely.) Leads are `### LEAD n — …` +
+  // dropped "5-year" entirely.) Heroes are `### HERO n — …` +
   // `**headline**` + detail line; cards are `n. **headline** — detail.
   // Source · …`. A substring check would MISS "Carney says Canada…"
   // vs "Canada…" (the shorter string is contained in the longer), so
@@ -358,7 +448,7 @@ async function main() {
     let mdHead = null;
     let mdDetail = null;
     if (s.role === 'lead') {
-      const m = dossier.match(new RegExp(`### LEAD ${s.n} —[^\\n]*\\n\\*\\*(.+?)\\*\\*\\n([^\\n]+)\\n`));
+      const m = dossier.match(new RegExp(`### HERO ${s.n} —[^\\n]*\\n\\*\\*(.+?)\\*\\*\\n([^\\n]+)\\n`));
       if (m) { mdHead = m[1]; mdDetail = m[2].trim(); }
     } else {
       const m = dossier.match(new RegExp(`^${s.n}\\. \\*\\*(.+?)\\*\\* — (.+?)\\s+(?:Reuters|AP|AFP|UPI|Bloomberg|WMO|UN|MJSP|Ukrainian General Staff|Philippines DND)\\s+·`, 'm'));
@@ -371,8 +461,8 @@ async function main() {
     }
   }
   if (parityFailures.length > 0) failures.push(...parityFailures);
-  notes.push(`dossier parity: ${stories.filter((x) => x.role === 'lead' || x.role === 'card').length} lead/card headline+detail strings match stories-03dec.md verbatim`);
-  notes.push(`stories: ${stories.length} (2 leads + 11 cards + 16 briefs), ${scenes} scenes, regions: ${[...regions].join(', ')}, SA: ${saCount}`);
+  notes.push(`dossier parity: ${stories.filter((x) => x.role === 'lead' || x.role === 'card').length} hero/card headline+detail strings match stories-03dec.md verbatim`);
+  notes.push(`stories: ${stories.length} (3 heroes + 10 cards + 16 briefs), ${scenes} scenes, regions: ${[...regions].join(', ')}, SA: ${saCount}`);
   notes.push(`title: ${title}`);
 
   // 5. Scene uniqueness + beat-colour palette.
@@ -387,7 +477,7 @@ async function main() {
   const sceneSvgs = stories.filter((s) => s.scene).map((s) => ({
     n: s.n,
     name: s.scene,
-    svg: s.role === 'lead' ? scene(s.scene, 168, 134) : thumb(s.scene),
+    svg: s.role === 'lead' ? heroScene(s.scene) : mediumThumb(s.scene),
   }));
   const seenNames = new Map();
   const seenHashes = new Map();
@@ -401,7 +491,7 @@ async function main() {
   // Politics never renders purple: no Politics scene may contain the
   // Culture purple #7E3E6E or its tint #F0DFEB (Rev 2's Card 6 did).
   for (const s of stories.filter((x) => x.beat === 'Politics' && x.scene)) {
-    const svg = s.role === 'lead' ? scene(s.scene, 168, 134) : thumb(s.scene);
+    const svg = s.role === 'lead' ? heroScene(s.scene) : mediumThumb(s.scene);
     if (/7e3e6e|f0dfeb/i.test(svg)) failures.push(`scene ${s.n} (${s.scene}): Politics scene renders Culture purple`);
   }
   notes.push(`scenes: ${sceneSvgs.length} artworks, all structurally distinct, no Politics scene in purple`);
@@ -432,9 +522,15 @@ async function main() {
   }
   notes.push(`preview_300.png: ${previewBuf.length} bytes, 300x300`);
 
-  // 9. REV 10 — pill-vs-art collision (the Rev 9 failure mode). Every
+  // 9. REV 12 — pill-vs-art collision (the Rev 9 failure mode). Every
   // surviving in-art pill/strip must not intersect any keep-out rect
   // of its scene's key figure by more than 1px in BOTH dimensions.
+  // REV 12: the geometry is the new hero/medium layout — Hero 1's
+  // 'IRAN CLAIM' pill in open sky (y 6..21) vs the 192px tanker hull,
+  // Hero 2's '4 KILLED' pill bottom-left vs the 190px mall, Hero 3's
+  // '543→850' data-viz title vs the 170px parliament, the storm
+  // medium's '3,915' pill vs the mountain cores, the flamebig
+  // medium's '37 DEAD' strip below its flame art.
   // (A strip that sits below its art shares a boundary — 0px
   // overlap — and passes; a pill stamped over a figure fails.)
   const rectOverlap = (a, b) => {
