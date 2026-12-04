@@ -1,10 +1,53 @@
 // render.mjs — Illustrated Editorial Broadsheet renderer for
-// news-image-20261203, REV 6.
+// news-image-20261203, REV 8.
 //
-// Layout (1024x1024): masthead 96 / hero 300 (2 leads + world map with
-// Europe/Arabia inset) / scene grid 408 (11 scene cards + DATE CHECK
-// panel, 3 cols x 4 rows) / wire briefs 180 (16 sourced briefs, 4 cols
-// x 4 rows) / footer 40. 29 stories, 13 drawn scenes (2 leads + 11 cards).
+// Layout (1024x1024): masthead 66 / KPI ribbon 36 / hero 276 (2 leads +
+// world map with Europe/Arabia inset) / scene grid 402 (11 scene cards
+// + DATE CHECK panel, 3 cols x 4 rows) / wire briefs 184 (16 sourced
+// briefs, 4 cols x 4 rows) / footer 32. 29 stories, 13 drawn scenes
+// (2 leads + 11 cards). Gaps: ribbon flush under masthead (66), hero
+// top 106 (4), grid top 388 (6), briefs top 796 (6), footer top 992
+// (12 from briefs box bottom, 18 from last brief bottom).
+//
+// REV 7 vs REV 6 (Gemini re-audit APPROVE 00:15: P vs Rev 4 74-82%,
+// vs #1 38-46%, vs Cut Line 84-90% — all 3 gate conditions met, Rev 6
+// SUBMITTED as entry 01a24216. #1 still wins on scene footprint
+// (~4-5x larger landscape banners, ~300x90px heroes) + its 6-metric
+// "IN NUMBERS" KPI strip. Fix #3 FIRST: multi-peer benchmarking via
+// the leaderboard API (4-up 300px sheet tmp/top-peers-300.png: Rev 6 |
+// #1 bang-milidik | #2 ade-alam | #3 sage-tapir, plus #4 jakadul) —
+// VERIFIED: all four top entries use a KPI strip directly under the
+// masthead + large landscape scene banners + map/wire at the bottom.
+// (Leaderboard shifted since the Rev 6 audit: bang-milidik is now #1,
+// ade-alam #2, sage-tapir #3, jakadul #4.) Fix #1: 36px THURSDAY IN
+// NUMBERS KPI ribbon under the masthead (masthead 88->66, hero
+// 292->276) with 5 figures (4 KILLED · 12 HURT Obolon mall | >2.05°C
+// Nov first | 543→850 India seats | 3,915 Nepal flood dead | -14%
+// Bitcoin low — correcting #1's 550→850 error); card scenes 68x68 ->
+// 96x68 wide landscape vignettes (tile area +41%). Fix #2: THE WIRE
+// centred (grid-to-wire gap 6px, brief-to-footer clearance 18px;
+// gridToWireGap >= 5 asserted in the audit) + Card 6 maple leaf +
+// downward 2030 target line (de-duplicates Column 1 vs Card 3) +
+// Card 4 head-on locomotive (nose + headlights + rail ties) + Card 12
+// bolder red crash arrow + "-14%" on the coin + comment drift fixed
+// (footer clearance now measured, not 10px).
+//
+// REV 8 vs REV 7 (Gemini re-audit HOLD 00:48: P vs Rev 6 68-75% —
+// clears the 65% bar but FAILS the zero-regressions gate; P vs #1
+// 42-50%; Cleanliness LOSS/LOSS, Dossier LOSS/WIN. Fix #1: native
+// 0..96 card-scene geometry (icons.mjs T() drops translate(14,0) —
+// Rev 7's centring cut full-width bands at tile x=14/82, leaving
+// pillarbox seams on Cards 5/7/9 at 300px and Cards 4/11 at 1024px)
+// + native 168x134 lead art (the 11.3% vertical squash flattened
+// Lead 1's blast sphere). Fix #2: KPI cell 2 ">2.05°C / Nov above
+// pre-industrial" (fixes the "+2.05°C" contradiction with Card 7 and
+// restores the missing "Nov"), 3 clipped headlines restored to full
+// precision (Card 3 "India upper house backs 850-seat bill", Card 8
+// "Missile debris hits Riyadh office; 4 hurt", Card 10 "S. Korea
+// upholds ex-first lady's term"), DATE CHECK now names the Dec 1-2
+// exclusions (Mauritania boat, Spotify, $96 oil) instead of the
+// masthead's count line. Rev 9 (verification pills + top-card scene
+// elevation) is NOT in this build.
 //
 // REV 6 vs REV 5 (Gemini re-audit HOLD 23:53: P vs Rev 4 56-62%,
 // vs #1 40-48%, vs Cut Line 80-86% — gate fails on #1 (below the 65%
@@ -20,8 +63,12 @@
 // padding) + deeper map land borders (PAL.landStroke #9A8C62, 0.7px) and
 // warmer land fill (#DFD3B2). The band's +13px (padding 10 + borders 3)
 // is paid back by .grid top 396->394, label line-height 1.1 + margin
-// 2->1, briefs-grid row-gap 2->1 and .brief 40->39, so wire Row 4
-// bottom stays 982 and footer clearance stays 10px. Fix #3: headers
+// 2->1, briefs-grid row-gap 2->1 and .brief 40->39, so the wire box
+// bottom stays 982 (10px above the footer) while the last brief bottom
+// sits at 976 — the audit's footerClearance measures from the last
+// brief bottom, so it reads 16px, not 10px (the old comment said
+// "footer clearance stays 10px", which was the box figure; Rev 7
+// corrects the comment to name both numbers). Fix #3: headers
 // bumped REV 4 -> REV 6 (render.mjs:2, stories-03dec.md:1); #1's
 // artifact fetched via the leaderboard API for a 300px side-by-side
 // (peer benchmarking now possible: the artifact endpoint serves it).
@@ -117,10 +164,15 @@ function esc(s) {
 // each badge onto nearby land with a leader line to its true spot.
 // Banjul (28) and Nyala (24) are nudged SOUTH of the dashed SEE INSET
 // box so no badge touches the box border.
+// REV 7: hints rescaled for the shorter hero (main map 150->142px,
+// inset 122->120px): y values x142/150 (main) and x120/122 (inset),
+// so each hint stays on the same geography it was verified on.
+// (resolvePins still guards every hint against land + spacing and
+// drops any that drifts, so the audit is the final word.)
 const MAIN_HINTS = {
-  3: [272, 54], 4: [314, 42], 5: [290, 62], 6: [100, 32], 9: [242, 78],
-  10: [331, 49], 12: [124, 34], 13: [98, 52], 16: [118, 68], 17: [82, 66],
-  23: [130, 82], 24: [214, 78], 28: [180, 78],
+  3: [272, 51.1], 4: [314, 39.8], 5: [290, 58.7], 6: [100, 30.3], 9: [242, 73.8],
+  10: [331, 46.4], 12: [124, 32.2], 13: [98, 49.2], 16: [118, 64.4], 17: [82, 62.5],
+  23: [130, 77.6], 24: [214, 73.8], 28: [180, 73.8],
 };
 // Pin 10 (Seoul) — REV 4: the hint is the exact true spot (330.9, 48.7).
 // Gemini asked for a 4-5px WEST nudge "onto the Korean landmass", but
@@ -151,9 +203,13 @@ const MAIN_HINTS = {
 // without breaking frame clearance). Leader dots always sit on the
 // true spots; the line connects the displaced badge to its dot.
 const INSET_HINTS = {
-  1: [180, 78], 7: [25, 35], 8: [170, 96], 14: [154, 78], 15: [66, 20],
-  18: [58, 46], 20: [84, 36], 25: [180, 22], 26: [149, 102], 29: [32, 16],
+  1: [180, 76.7], 7: [25, 34.4], 8: [170, 94.4], 14: [154, 76.7], 15: [66, 19.7],
+  18: [58, 45.2], 20: [84, 35.4], 25: [180, 21.6], 26: [149, 100.3], 29: [33, 15.7],
 };
+// REV 7: pin 29 (London) nudged +1px east (32->33) — the inset height
+// squeeze (122->120) left Reading/London at ~19.95px, 0.05px under the
+// 20px minD; +1px east restores ~20.3px. London stays on Scotland
+// (lon -2.12, lat 57.25) and >=15px from the frame.
 
 function gratLines(w, h, win) {
   let g = '';
@@ -271,7 +327,7 @@ function fmtTime(s) {
 function leadHTML(story, tag) {
   const beat = BEATS[story.beat];
   return `<div class="lead">
-    <div class="lead-art">${scene(story.scene || 'tanker', 168, 151)}</div>
+    <div class="lead-art">${scene(story.scene || 'tanker', 168, 134)}</div>
     <div class="lead-text">
       <div class="lead-kicker" data-text><span class="lead-badge" style="background:${beat.color}">${story.n}</span><span style="color:${beat.color}">${tag} · ${esc(story.loc)}</span></div>
       <div class="lead-head" data-clamp="lead-head" data-text>${esc(story.headline)}</div>
@@ -323,7 +379,7 @@ function dateCheckHTML(counts) {
   return `<div class="datecheck">
     <div class="dc-title" data-text>✓ DATE CHECK</div>
     <div class="dc-date" data-text>THURSDAY 3 DECEMBER 2026</div>
-    <div class="dc-body" data-clamp="dc-body" data-text>Verified 3 Dec 2026 wire &amp; official reports.<br>29 single-day stories · 13 scenes · 6 beats</div>
+    <div class="dc-body" data-clamp="dc-body" data-text>Verified 3 Dec 2026 wire &amp; official reports.<br>Excl. Dec 1–2: Mauritania boat, Spotify, $96 oil.</div>
     <div class="dc-regions" data-text>${regions}</div>
   </div>`;
 }
@@ -349,6 +405,25 @@ function mapIndexHTML(stories) {
   return `<div class="map-index"><div class="mi-title" data-text>EUROPE &amp; ARABIA — ENLARGED</div><div class="mi-grid" style="${gridStyle}">${items}</div></div>`;
 }
 
+function kpiHTML() {
+  // REV 7: THURSDAY IN NUMBERS ribbon — the single most consistent
+  // high-win element across the top 4 peers (all four use a KPI strip
+  // directly under the masthead). 5 figures, all Dec 3 verified, and
+  // the India figure corrects #1/#2/#3's shared 550→850 error (the
+  // Lok Sabha actually grows 543→850). Numbers 19px bold navy, caps
+  // 10px muted — every rendered text stays >= 10px.
+  const cells = [
+    ['4 KILLED', '12 HURT · Obolon mall'],
+    ['>2.05°C', 'Nov above pre-industrial'],
+    ['543→850', 'India seats · Lok Sabha'],
+    ['3,915', 'Nepal flood dead declared'],
+    ['−14%', 'Bitcoin · two-year low'],
+  ];
+  const items = cells.map(([num, cap]) =>
+    `<div class="kpi-cell"><div class="kpi-num" data-text>${num}</div><div class="kpi-cap" data-text>${cap}</div></div>`).join('');
+  return `<div class="kpi"><div class="kpi-label" data-text>THURSDAY<br>IN NUMBERS</div>${items}</div>`;
+}
+
 function buildHTML(data) {
   const stories = data.stories;
   const leads = stories.filter((s) => s.role === 'lead');
@@ -366,21 +441,27 @@ function buildHTML(data) {
   html,body{width:1024px;height:1024px;overflow:hidden}
   body{background:${PAL.base};font-family:${SANS};color:${PAL.ink};font-variant-numeric:tabular-nums}
   .page{width:1024px;height:1024px;position:relative}
-  .masthead{height:88px;background:${PAL.navy};color:#F6F2E9;padding:10px 24px 0;display:flex;justify-content:space-between;border-bottom:4px solid ${PAL.crimson}}
+  .masthead{height:66px;background:${PAL.navy};color:#F6F2E9;padding:8px 24px 0;display:flex;justify-content:space-between;border-bottom:4px solid ${PAL.crimson}}
   .mast-date{font-family:${SERIF};font-weight:900;font-size:38px;line-height:1.05;letter-spacing:0.5px}
   .mast-kick{text-align:right;font-size:12px;letter-spacing:1.5px;line-height:1.7;color:#D8CFC0;padding-top:4px}
-  .hero{position:absolute;top:96px;left:20px;width:984px;height:292px;display:flex;gap:12px}
+  .kpi{position:absolute;top:66px;left:20px;width:984px;height:36px;background:#FFFFFF;border-top:2px solid ${PAL.navy};border-bottom:1px solid ${PAL.rule};display:flex;align-items:center}
+  .kpi-label{flex:none;width:140px;font-size:11px;font-weight:700;letter-spacing:1px;line-height:1.25;color:${PAL.crimson};padding-left:10px;border-right:1px solid ${PAL.rule};margin-right:10px}
+  .kpi-cell{flex:1;min-width:0;padding:0 8px;border-right:1px solid #EDE6D6}
+  .kpi-cell:last-child{border-right:none}
+  .kpi-num{font-size:19px;font-weight:800;line-height:1.1;color:${PAL.navy};white-space:nowrap}
+  .kpi-cap{font-size:10px;line-height:1.15;color:${PAL.muted};white-space:nowrap;overflow:hidden}
+  .hero{position:absolute;top:106px;left:20px;width:984px;height:276px;display:flex;gap:12px}
   .leads{width:572px;display:flex;flex-direction:column;gap:8px}
-  .lead{height:142px;background:${PAL.card};border:1px solid ${PAL.rule};display:flex;overflow:hidden}
-  .lead-art{width:168px;height:142px;flex:none;overflow:hidden}
-  .lead-art svg{display:block}
-  .lead-text{padding:8px 14px 8px;flex:1;min-width:0}
+  .lead{height:134px;background:${PAL.card};border:1px solid ${PAL.rule};display:flex;overflow:hidden}
+  .lead-art{width:168px;height:134px;flex:none;overflow:hidden}
+  .lead-art svg{display:block;width:168px;height:134px}
+  .lead-text{padding:6px 14px 6px;flex:1;min-width:0}
   .lead-kicker{font-size:10px;font-weight:700;letter-spacing:1.5px;display:flex;align-items:center;gap:7px}
   .lead-badge{width:20px;height:20px;border-radius:50%;color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;letter-spacing:0}
-  .lead-head{font-family:${SERIF};font-weight:800;font-size:20px;line-height:1.12;height:45px;overflow:hidden;margin-top:4px}
-  .lead-detail{font-size:12px;line-height:1.35;height:32px;overflow:hidden;margin-top:4px;color:#2A2F38}
-  .lead-src{font-size:11px;letter-spacing:1px;color:${PAL.muted};margin-top:4px}
-  .map-panel{width:400px;background:${PAL.ocean};border:1px solid ${PAL.rule};padding:6px 6px 4px;overflow:hidden}
+  .lead-head{font-family:${SERIF};font-weight:800;font-size:20px;line-height:1.12;height:45px;overflow:hidden;margin-top:2px}
+  .lead-detail{font-size:12px;line-height:1.35;height:32px;overflow:hidden;margin-top:2px;color:#2A2F38}
+  .lead-src{font-size:11px;letter-spacing:1px;color:${PAL.muted};margin-top:2px}
+  .map-panel{width:400px;background:${PAL.ocean};border:1px solid ${PAL.rule};padding:4px 6px 4px;overflow:hidden}
   .map-panel svg{display:block}
   .inset-row{display:flex;gap:8px;align-items:flex-start;padding:4px 2px 0}
   .map-index{flex:1;min-width:0}
@@ -389,7 +470,7 @@ function buildHTML(data) {
   .mi-grid span{font-size:10px;line-height:1.1;letter-spacing:0;display:flex;align-items:center;gap:4px;white-space:nowrap}
   .mi-grid i{width:13px;height:13px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:none}
   .mi-regions{font-size:10.5px;font-weight:600;color:#1E293B;letter-spacing:0.5px;margin-top:6px;white-space:nowrap}
-  .grid{position:absolute;top:394px;left:20px;width:984px;display:grid;grid-template-columns:320px 320px 320px;gap:6px}
+  .grid{position:absolute;top:388px;left:20px;width:984px;display:grid;grid-template-columns:320px 320px 320px;gap:6px}
   .card{height:96px;background:${PAL.card};border:1px solid ${PAL.rule};padding:4px 10px}
   .card-head{display:flex;align-items:center;gap:7px}
   .pin-badge{width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
@@ -397,7 +478,7 @@ function buildHTML(data) {
   .card-loc{font-size:10px;font-weight:700;letter-spacing:1px;color:#12263A;white-space:nowrap}
   .card-src{margin-left:auto;font-size:10px;color:${PAL.muted};white-space:nowrap}
   .card-body{display:flex;gap:9px;margin-top:4px}
-  .picto{width:68px;height:68px;flex:none;border-radius:4px;overflow:hidden}
+  .picto{width:96px;height:68px;flex:none;border-radius:4px;overflow:hidden}
   .picto svg{display:block}
   .card-text{flex:1;min-width:0}
   .card-headline{font-family:${SERIF};font-weight:800;font-size:15.5px;line-height:1.1;height:35px;overflow:hidden}
@@ -407,7 +488,7 @@ function buildHTML(data) {
   .dc-date{font-family:${SERIF};font-weight:800;font-size:16px;line-height:1.15;margin-top:3px}
   .dc-body{font-size:10.5px;line-height:1.3;height:28px;overflow:hidden;margin-top:3px;color:#D8CFC0}
   .dc-regions{font-size:10px;font-weight:700;letter-spacing:0.5px;margin-top:4px;color:#FFFFFF;white-space:nowrap}
-  .briefs{position:absolute;top:798px;left:20px;width:984px;background:#EFE9DC;border-top:2px solid ${PAL.navy};border-left:1px solid #D5CBB5;border-right:1px solid #D5CBB5;border-bottom:1px solid #D5CBB5;padding:5px 8px}
+  .briefs{position:absolute;top:796px;left:20px;width:984px;background:#EFE9DC;border-top:2px solid ${PAL.navy};border-left:1px solid #D5CBB5;border-right:1px solid #D5CBB5;border-bottom:1px solid #D5CBB5;padding:5px 8px}
   .briefs-label{font-size:10px;font-weight:700;letter-spacing:1.5px;line-height:1.1;color:${PAL.muted};margin-bottom:1px}
   .briefs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px 8px}
   .brief{display:flex;gap:5px;align-items:flex-start;height:39px;overflow:hidden}
@@ -415,15 +496,23 @@ function buildHTML(data) {
   .b-body{flex:1;min-width:0}
   .b-head{font-size:12px;line-height:1.1;max-height:27px;overflow:hidden;color:#14181F;font-weight:700}
   .b-src{font-size:10px;line-height:1.1;letter-spacing:0.5px;color:#334155;white-space:nowrap;overflow:hidden;margin-top:1px}
-  /* REV 6 geometry (band framing adds 13px: padding 10 + borders 3,
-     paid back by .grid top 396->394, label 14px+2px -> 11px+1px,
-     grid row-gap 2->1, .brief 40->39): briefs top 798, label 11px +
-     1px margin, grid 4x39px with 1px row gaps -> bottom 982, footer
-     clearance 10px. .b-head max-height 27 (not fixed 28) so 1-line
-     briefs hug their source stamp instead of leaving a blank gap;
-     2-line heads are 26.4px and fit with 0.6px to spare. .brief 39px
-     still clears its content (26.4 head + 1 margin + 11 stamp = 38.4,
-     scrollHeight 39 vs clientHeight 39 + 1 tolerance). */
+  /* REV 7 geometry (masthead 88->66, KPI ribbon 36 flush under it,
+     hero 292->276): masthead 0-66, ribbon 66-102, hero 106-382
+     (leads 2x134 + 8 gap; map panel 276 border-box = 274 client
+     height: 4 pad + 142 map + 4 inset pad + 120 inset + 4 pad — the
+     2px borders eat the other 2px, so content exactly fills the
+     client box and panelOverflow reads 0), grid 388-790 (4x96 + 3x6 gap), briefs
+     796-980 (label 11 + 1 margin + 4x39 grid + 3x1 gaps + 10 padding
+     + 3 borders), footer top 992. Grid-to-wire gap 796-790 = 6px
+     (matches the 6px card-grid rhythm; gridToWireGap >= 5 asserted
+     in the audit — Rev 6's 2px gap let THE WIRE kiss DATE CHECK at
+     300px). Footer clearance: last brief bottom 974 -> 18px above
+     the footer; briefs box bottom 980 -> 12px. .b-head max-height 27
+     (not fixed 28) so 1-line briefs hug their source stamp instead
+     of leaving a blank gap; 2-line heads are 26.4px and fit with
+     0.6px to spare. .brief 39px still clears its content (26.4 head
+     + 1 margin + 11 stamp = 38.4, scrollHeight 39 vs clientHeight 39
+     + 1 tolerance). */
   .footer{position:absolute;top:992px;left:20px;width:984px;height:32px;border-top:2px solid ${PAL.navy};display:flex;align-items:center;gap:14px}
   .leg{font-size:10px;letter-spacing:0.8px;display:flex;align-items:center;gap:5px;white-space:nowrap}
   .sw{width:10px;height:10px;border-radius:2px;flex:none}
@@ -433,12 +522,13 @@ function buildHTML(data) {
     <div class="mast-date" data-text>${esc(data.date)}</div>
     <div class="mast-kick" data-text>WORLD NEWS IN ONE FRAME<br>${stories.length} VERIFIED STORIES · ${leads.length + cards.length} SCENES · ${continentCount} CONTINENTS</div>
   </div>
+  ${kpiHTML()}
   <div class="hero">
     <div class="leads">${leadHTML(leads[0], 'LEAD 01')}${leadHTML(leads[1], 'LEAD 02')}</div>
     <div class="map-panel">
-      ${mapSVG(stories, 388, 150)}
+      ${mapSVG(stories, 388, 142)}
       <div class="inset-row">
-        ${insetSVG(stories, 200, 122)}
+        ${insetSVG(stories, 200, 120)}
         ${mapIndexHTML(stories)}
       </div>
     </div>
@@ -643,6 +733,16 @@ async function main() {
         const briefRects = [...document.querySelectorAll('.brief')].map((el) => el.getBoundingClientRect().bottom);
         const footerTop = document.querySelector('.footer').getBoundingClientRect().top;
         out.footerClearance = +(footerTop - Math.max(...briefRects)).toFixed(1);
+      }
+      // REV 7 — grid-to-wire gap (Rev 6's 2px gap let THE WIRE's top
+      // rule visually kiss the DATE CHECK tile at 300px). The gap is
+      // the briefs top minus the grid bottom; it must be >= 5px so
+      // the band sits centred with a crisp gap matching the 6px
+      // card-grid rhythm.
+      {
+        const gridBottom = document.querySelector('.grid').getBoundingClientRect().bottom;
+        const briefsTop = document.querySelector('.briefs').getBoundingClientRect().top;
+        out.gridToWireGap = +(briefsTop - gridBottom).toFixed(1);
       }
       // REV 4 — brief box overflow: a .b-head that no longer fits its
       // fixed-height .brief (or a source stamp clipped by it) would

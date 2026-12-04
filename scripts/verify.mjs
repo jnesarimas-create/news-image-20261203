@@ -1,5 +1,5 @@
 // verify.mjs — automated pre-submit checks for news-image-20261203,
-// REV 6 (29 stories, 13 scenes).
+// REV 8 (29 stories, 13 scenes, KPI ribbon + 96x68 vignettes, native geometry).
 //
 // Checks, in order:
 //   1. entry.png is a whole PNG: magic bytes, every chunk CRC valid,
@@ -135,6 +135,9 @@ const PAIRS = [
   ['beat tag Culture', '#7E3E6E', '#FFFFFF'],
   ['lead kicker Conflict', '#9E3D00', '#FFFFFF'],
   ['lead kicker Politics', '#1B3B6F', '#FFFFFF'],
+  ['kpi number', '#12263A', '#FFFFFF'],
+  ['kpi label', '#334155', '#FFFFFF'],
+  ['kpi label cell', '#B8292F', '#FFFFFF'],
 ];
 
 function run(cmd, args) {
@@ -190,10 +193,15 @@ async function main() {
   if (a.insetZOrderOK === undefined) failures.push('audit missing insetZOrderOK');
   if (a.footerClearance === undefined) failures.push('audit missing footerClearance');
   else if (a.footerClearance < 8) failures.push(`footer clearance: wire Row 4 bottom is ${a.footerClearance}px above the footer, need >= 8px`);
+  // REV 7 — grid-to-wire gap (Rev 6's 2px gap let THE WIRE's top rule
+  // visually kiss the DATE CHECK tile at 300px). The band must sit
+  // centred with a crisp gap matching the 6px card-grid rhythm.
+  if (a.gridToWireGap === undefined) failures.push('audit missing gridToWireGap');
+  else if (a.gridToWireGap < 5) failures.push(`grid-to-wire gap: ${a.gridToWireGap}px < 5px (THE WIRE kisses DATE CHECK at 300px)`);
   if ((a.briefOverflows || []).length > 0) failures.push(`brief box overflows: ${JSON.stringify(a.briefOverflows)}`);
   if (a.minTextPxAll === undefined) failures.push('audit missing minTextPxAll');
   else if (a.minTextPxAll < 10) failures.push(`smallest rendered text ${a.minTextPxAll}px ("${a.minTextPxAllWhere}") < 10px floor`);
-  notes.push(`h-overflows: ${(a.hOverflows || []).length}, inset Z-order OK: ${a.insetZOrderOK}, footer clearance: ${a.footerClearance}px, brief overflows: ${(a.briefOverflows || []).length}, true min text: ${a.minTextPxAll}px ("${a.minTextPxAllWhere || ''}")`);
+  notes.push(`h-overflows: ${(a.hOverflows || []).length}, inset Z-order OK: ${a.insetZOrderOK}, footer clearance: ${a.footerClearance}px, grid-to-wire gap: ${a.gridToWireGap}px, brief overflows: ${(a.briefOverflows || []).length}, true min text: ${a.minTextPxAll}px ("${a.minTextPxAllWhere || ''}")`);
   // Per-class story-text floors (at 1024px; ~0.29x at 300px preview).
   const clampFloors = {
     'lead-head': 20, 'lead-detail': 12, 'card-headline': 15,
@@ -325,7 +333,7 @@ async function main() {
   const sceneSvgs = stories.filter((s) => s.scene).map((s) => ({
     n: s.n,
     name: s.scene,
-    svg: s.role === 'lead' ? scene(s.scene, 168, 151) : thumb(s.scene),
+    svg: s.role === 'lead' ? scene(s.scene, 168, 134) : thumb(s.scene),
   }));
   const seenNames = new Map();
   const seenHashes = new Map();
@@ -339,7 +347,7 @@ async function main() {
   // Politics never renders purple: no Politics scene may contain the
   // Culture purple #7E3E6E or its tint #F0DFEB (Rev 2's Card 6 did).
   for (const s of stories.filter((x) => x.beat === 'Politics' && x.scene)) {
-    const svg = s.role === 'lead' ? scene(s.scene, 168, 151) : thumb(s.scene);
+    const svg = s.role === 'lead' ? scene(s.scene, 168, 134) : thumb(s.scene);
     if (/7e3e6e|f0dfeb/i.test(svg)) failures.push(`scene ${s.n} (${s.scene}): Politics scene renders Culture purple`);
   }
   notes.push(`scenes: ${sceneSvgs.length} artworks, all structurally distinct, no Politics scene in purple`);
