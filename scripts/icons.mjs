@@ -5,8 +5,91 @@
 // 168x151 art rendered with preserveAspectRatio="none" squashed 11.3%,
 // flattening Lead 1's blast sphere). All shapes are authored from
 // scratch for this bounty; no artwork copied from anywhere.
+//
+// REV 10: verification pills MOVED OUT of all artwork into open text
+// whitespace (Gemini Rev 9 re-audit HOLD 01:40: P vs Rev 8 28–36% —
+// the ~72px CONFIRMED/REPORTED pills stamped over all 11 96x68 card
+// artworks were a SEVERE regression at 300px: a green bar across the
+// Card 7 globe, green fusing with the Card 12 coin and slicing the
+// crash arrow, the navy pill decapitating Card 3's dome/flag and the
+// green burying its colonnade. The Rev 8 projection of 55–62% vs #1
+// explicitly assumed clean non-overlapping pills, which Rev 9 did not
+// deliver). Verification now lives in the HTML text whitespace only
+// (render.mjs: leads carry the full word right-aligned on the
+// .lead-src line; cards carry a compact coloured mark by the
+// .card-src). Stat pills survive ONLY with zero art overlap: Card 3 =
+// a 13px navy bottom strip y:55..68 with the parliament shifted up to
+// y:4..53; Card 5 '3,915' in open dark sky top-left x:4,y:4; Card 11
+// '37 DEAD' as a 13px crimson bottom strip y:55..68 with the
+// barricade shifted up 3px (y:39..55); the two lead stat pills sit on
+// genuinely empty background (sea / wet street) at the bottom, clear
+// of every key figure. PILL_COLLISION below is the automated
+// pill-vs-art collision gate (verify.mjs): every surviving in-art
+// pill/strip is listed with the keep-out rects of the key figure's
+// solid core — a pill FAILS if it intersects a keep-out rect by more
+// than 1px in BOTH dimensions. Decorative background texture (rain
+// ticks, wave strokes, smoke dots, reflection streaks) is NOT
+// keep-out: the lead pills sit on it, exactly as designed.
 
 const S = (inner, w, h) => `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}" xmlns="http://www.w3.org/2000/svg">${inner}</svg>`;
+
+// ---- Rev 10 in-scene data chips ---------------------------------------------
+// chip(x, y, text, fill): a high-contrast corner data pill — 10px bold
+// white text on a solid chip (every fill clears WCAG 4.5:1; verify.mjs
+// re-checks the pairs numerically), 1px white stroke so the chip
+// separates from dark scene backgrounds. Width is estimated generously
+// (bold DejaVu Sans 10px: ~7px per cap/digit, ~3.5px per space, ~10px
+// for →) + 14px padding — a chip a few px too wide just reads as a
+// wider chip, while a too-narrow one would let text spill past its
+// rect (verified visually at 1024px). REV 10: chip() is now used ONLY
+// for stat callouts that sit on genuinely empty background (the two
+// lead pills, Card 5's '3,915'); verification pills are NOT drawn in
+// art any more (they live in the HTML text whitespace — render.mjs),
+// and the Card 3 / Card 11 stat figures are drawn as full-width
+// bottom strips (see the parliament / flamebig thumbs), not chips.
+function chipW(text) {
+  let w = 14;
+  for (const ch of text) w += ch === ' ' ? 3.5 : ch === '→' ? 10 : 7;
+  return Math.ceil(w);
+}
+const chip = (x, y, text, fill) => {
+  const w = chipW(text);
+  return `<g><rect x="${x}" y="${y}" width="${w}" height="15" rx="3" fill="${fill}" stroke="#FFFFFF" stroke-width="1"/><text x="${(x + w / 2).toFixed(1)}" y="${y + 11}" text-anchor="middle" font-size="10" font-weight="700" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">${text}</text></g>`;
+};
+export const VCONF = '#1E6B45'; // CONFIRMED — official record / wire-verified data
+export const VREP = '#334155';  // REPORTED — wire-reported claim, not independently confirmed
+
+// ---- Rev 10 pill-vs-art collision geometry (verify.mjs gate) -------------
+// Every surviving in-art pill/strip (3 stat chips + 2 bottom strips),
+// with the keep-out rects of its scene's key figure's SOLID CORE.
+// A pill FAILS if it intersects any keep-out rect by more than 1px in
+// BOTH dimensions. The strips sit BELOW their art (parliament art
+// ends y 53, strip starts y 55; barricade ends y 55, strip starts
+// y 55 — a shared boundary, 0px overlap, passes) and the lead pills
+// sit on empty background (hull ends y 92, building ends y 92). The
+// globe's red ">2.05°C" banner and the bitcoin's "-14%" label are
+// scene data, not pills — they are the art itself and are NOT listed.
+// Decorative background texture (rain ticks, wave strokes, smoke
+// dots, reflection streaks) is deliberately NOT keep-out: the lead
+// pills sit on it. Widths: '1 TANKER HIT' = 91px, '4 KILLED' = 67px,
+// '3,915' = 49px (chipW: 14 + 7/cap/digit, 3.5/space, 10/→).
+export const PILL_COLLISION = [
+  { scene: 'tanker', pills: [{ x: 4, y: 112, w: 91, h: 15, label: '1 TANKER HIT' }],
+    keepOut: [{ x: 30, y: 24, w: 110, h: 68, label: 'hull+superstructure' },
+              { x: 116, y: 18, w: 32, h: 32, label: 'blast sphere' }] },
+  { scene: 'mall', pills: [{ x: 4, y: 112, w: 67, h: 15, label: '4 KILLED' }],
+    keepOut: [{ x: 40, y: 40, w: 88, h: 52, label: 'mall building' },
+              { x: 52, y: 14, w: 68, h: 26, label: 'roof fire' },
+              { x: 94, y: 7, w: 64, h: 59, label: 'smoke plume' }] },
+  { scene: 'parliament', pills: [{ x: 0, y: 55, w: 96, h: 13, label: '543→850 strip' }],
+    keepOut: [{ x: 8, y: 4, w: 80, h: 49, label: 'parliament art' }] },
+  { scene: 'storm', pills: [{ x: 4, y: 4, w: 49, h: 15, label: '3,915' }],
+    keepOut: [{ x: 12, y: 35, w: 35, h: 25, label: 'left mountain core' },
+              { x: 50, y: 35, w: 35, h: 25, label: 'right mountain core' },
+              { x: 0, y: 60, w: 96, h: 8, label: 'bottom band' }] },
+  { scene: 'flamebig', pills: [{ x: 0, y: 55, w: 96, h: 13, label: '37 DEAD strip' }],
+    keepOut: [{ x: 10, y: 6, w: 76, h: 49, label: 'flame+sign+barricade' }] },
+];
 
 // ---- 44x44 card pictograms (drawn in the beat colour) --------------------
 const P = {
@@ -38,6 +121,14 @@ export function icon(name, color) {
 // re-laid-out for 134px height (sky elements keep their y, sea/street
 // elements shift up 12-17px, circles stay circles) and S() no longer
 // sets preserveAspectRatio — the viewBox aspect now matches the box.
+// REV 10: the REPORTED / CONFIRMED pills are GONE from both lead
+// scenes (they now live on the .lead-src line in render.mjs). The two
+// stat pills stay: '1 TANKER HIT' sits on the open sea at y 112..127
+// (hull ends y 92, blast sphere ends y 50 — only thin wave strokes
+// pass under it) and '4 KILLED' sits on the wet street at y 112..127
+// (building ends y 92, smoke ends y 66, reflection streaks are
+// background texture; the one debris rect under the chip was deleted
+// so the pill covers no discrete object).
 function tankerScene(w = 168, h = 134) {
   return S(`
   <rect width="168" height="134" fill="#1B2A3A"/>
@@ -60,6 +151,7 @@ function tankerScene(w = 168, h = 134) {
   <path d="M38 92 Q42 87 46 92" stroke="#FFFFFF" stroke-width="2" fill="none" opacity="0.8"/>
   <path d="M10 106 Q30 100 50 106 Q70 112 90 106 Q110 100 130 106 Q150 112 168 106" stroke="#7FA6C9" stroke-width="3" fill="none"/>
   <path d="M10 120 Q30 114 50 120 Q70 126 90 120 Q110 114 130 120 Q150 126 168 120" stroke="#7FA6C9" stroke-width="3" fill="none"/>
+  ${chip(4, 112, '1 TANKER HIT', '#9E3D00')}
   `, w, h);
 }
 
@@ -96,8 +188,9 @@ function mallScene(w = 168, h = 134) {
   <path d="M14 106 L60 106" stroke="#7FA6C9" stroke-width="2" opacity="0.35"/>
   <path d="M96 110 L154 110" stroke="#7FA6C9" stroke-width="2" opacity="0.35"/>
   <path d="M60 116 L120 116" stroke="#E8590C" stroke-width="2.5" opacity="0.35"/>
-  <rect x="20" y="120" width="10" height="4" fill="#0E1B29"/><rect x="140" y="118" width="12" height="4" fill="#0E1B29"/><rect x="96" y="124" width="8" height="3" fill="#0E1B29"/>
+  <rect x="140" y="118" width="12" height="4" fill="#0E1B29"/><rect x="96" y="124" width="8" height="3" fill="#0E1B29"/>
   <path d="M10 130 Q40 126 70 130 Q100 134 130 130 Q150 128 168 130" stroke="#7FA6C9" stroke-width="2.5" fill="none" opacity="0.7"/>
+  ${chip(4, 112, '4 KILLED', '#B8292F')}
   `, w, h);
 }
 
@@ -168,14 +261,26 @@ function globeScene() {
 // full-width bands (storm bottom band, globe red banner, ballot hills,
 // flamebig bottom rect) at tile x=14/82, leaving pillarbox cut-off
 // seams at 300px (Cards 5/7/9) and 1024px (Cards 4/11).
+// REV 10: ALL 11 verification pills are STRIPPED from the thumbs
+// (Gemini Rev 9 re-audit HOLD: the pills covered 22–45% of every
+// 96x68 artwork). Verification now lives in the HTML text whitespace
+// (render.mjs). Stat figures survive only with zero art overlap:
+// Card 3 = a 13px navy bottom strip y:55..68 ('543→850', 10px bold
+// white) with the parliament shifted up to y:4..53 (dome r8 cy 18,
+// roof apex y 12, columns y 32..48, base y 48..53); Card 5 '3,915'
+// stays at x:4,y:4 in open dark sky; Card 11 '37 DEAD' = a 13px
+// crimson bottom strip y:55..68 with the barricade shifted up 3px
+// (y:39..55, flame bottom y 38, 1px clear). The globe's red
+// ">2.05°C" banner and the bitcoin's "-14%" label are scene data,
+// not pills — they stay.
 const T = (inner, bg) => `<svg width="96" height="68" viewBox="0 0 96 68" xmlns="http://www.w3.org/2000/svg"><rect width="96" height="68" fill="${bg}"/>${inner}<rect x="0.5" y="0.5" width="95" height="67" fill="none" stroke="rgba(18,38,58,0.14)" stroke-width="1"/></svg>`;
 
 const THUMBS = {
   boat: `<path d="M12 40 L56 40 L50 52 L18 52 Z" fill="#8A6D3B"/><rect x="20" y="22" width="28" height="18" fill="#D8CFC0"/><rect x="26" y="26" width="6" height="6" fill="#12263A"/><rect x="38" y="26" width="6" height="6" fill="#B8292F"/><path d="M6 58 Q14 54 22 58 Q30 62 38 58 Q46 54 54 58 Q60 61 66 58" stroke="#7FA6C9" stroke-width="3" fill="none"/>`,
   globe: `<path d="M68 6 A28 28 0 0 1 76 34" stroke="#E8590C" stroke-width="3" fill="none"/><circle cx="48" cy="30" r="26" fill="#F6F2E9"/><path d="M30 24 Q38 14 46 18 Q54 12 62 22 Q66 30 58 36 Q50 44 40 40 Q30 36 30 24 Z" fill="#0D5C60"/><path d="M36 44 Q44 40 52 44 Q48 50 40 48 Z" fill="#0D5C60"/><circle cx="48" cy="30" r="26" fill="none" stroke="#12263A" stroke-width="2"/><rect x="0" y="52" width="96" height="12" fill="#B8292F"/><text x="48" y="61" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">&gt;2.05°C</text>`,
-  parliament: `<circle cx="48" cy="22" r="9" fill="#1B3B6F"/><rect x="47" y="4" width="2" height="10" fill="#1B3B6F"/><rect x="49" y="4" width="9" height="6" fill="#B8292F"/><path d="M8 36 L48 16 L88 36 Z" fill="#1B3B6F"/><rect x="14" y="36" width="4" height="16" fill="#1B3B6F"/><rect x="26" y="36" width="4" height="16" fill="#1B3B6F"/><rect x="38" y="36" width="4" height="16" fill="#1B3B6F"/><rect x="50" y="36" width="4" height="16" fill="#1B3B6F"/><rect x="62" y="36" width="4" height="16" fill="#1B3B6F"/><rect x="74" y="36" width="4" height="16" fill="#1B3B6F"/><rect x="8" y="52" width="80" height="6" fill="#1B3B6F"/><rect x="12" y="58" width="72" height="4" fill="#1B3B6F"/>`,
+  parliament: `<circle cx="48" cy="18" r="8" fill="#1B3B6F"/><rect x="47" y="4" width="2" height="10" fill="#1B3B6F"/><rect x="49" y="4" width="9" height="6" fill="#B8292F"/><path d="M8 32 L48 12 L88 32 Z" fill="#1B3B6F"/><rect x="14" y="32" width="4" height="16" fill="#1B3B6F"/><rect x="26" y="32" width="4" height="16" fill="#1B3B6F"/><rect x="38" y="32" width="4" height="16" fill="#1B3B6F"/><rect x="50" y="32" width="4" height="16" fill="#1B3B6F"/><rect x="62" y="32" width="4" height="16" fill="#1B3B6F"/><rect x="74" y="32" width="4" height="16" fill="#1B3B6F"/><rect x="8" y="48" width="80" height="5" fill="#1B3B6F"/><rect x="0" y="55" width="96" height="13" fill="#1B3B6F"/><text x="48" y="65" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">543→850</text>`,
   train: `<rect x="20" y="12" width="56" height="34" rx="4" fill="#F6F2E9"/><rect x="26" y="17" width="13" height="10" fill="#1B3B6F"/><rect x="43" y="17" width="13" height="10" fill="#1B3B6F"/><rect x="60" y="17" width="13" height="10" fill="#1B3B6F"/><circle cx="32" cy="34" r="4.5" fill="#12263A"/><circle cx="32" cy="34" r="3" fill="#F5A623"/><circle cx="66" cy="34" r="4.5" fill="#12263A"/><circle cx="66" cy="34" r="3" fill="#F5A623"/><rect x="20" y="40" width="56" height="6" fill="#B8292F"/><rect x="20" y="46" width="56" height="4" fill="#12263A"/><rect x="0" y="56" width="96" height="3" fill="#0E1B29"/><rect x="8" y="61" width="4" height="4" fill="#0E1B29"/><rect x="24" y="61" width="4" height="4" fill="#0E1B29"/><rect x="40" y="61" width="4" height="4" fill="#0E1B29"/><rect x="56" y="61" width="4" height="4" fill="#0E1B29"/><rect x="72" y="61" width="4" height="4" fill="#0E1B29"/><rect x="88" y="61" width="4" height="4" fill="#0E1B29"/>`,
-  gavel: `<circle cx="70" cy="10" r="6" fill="#0D4DA1"/><path d="M64 10 A6 6 0 0 1 76 10 Z" fill="#CD2E3A"/><g transform="rotate(-35 54 28)"><rect x="40" y="18" width="28" height="11" rx="2" fill="#12263A"/><rect x="36" y="20" width="4" height="7" fill="#F6F2E9"/><rect x="52" y="29" width="5" height="16" fill="#12263A"/></g><polygon points="28,62 68,62 62,40 34,40" fill="#12263A"/><rect x="32" y="36" width="32" height="5" fill="#12263A"/>`,
+  gavel: `<rect x="0" y="56" width="96" height="12" fill="#A9C3D4"/><circle cx="70" cy="10" r="6" fill="#0D4DA1"/><path d="M64 10 A6 6 0 0 1 76 10 Z" fill="#CD2E3A"/><g transform="rotate(-35 54 28)"><rect x="40" y="18" width="28" height="11" rx="2" fill="#12263A"/><rect x="36" y="20" width="4" height="7" fill="#F6F2E9"/><rect x="52" y="29" width="5" height="16" fill="#12263A"/></g><polygon points="28,62 68,62 62,40 34,40" fill="#12263A"/><rect x="32" y="36" width="32" height="5" fill="#12263A"/>`,
   oil: `<path d="M34 8 L44 22 L48 22 L48 56 L20 56 L20 22 L24 22 Z" fill="#1E6B45"/><rect x="16" y="56" width="36" height="5" fill="#1E6B45"/><path d="M34 30 L34 48" stroke="#fff" stroke-width="3"/>`,
   rocket: `<path d="M34 6 Q46 18 44 34 L24 34 Q22 18 34 6 Z" fill="#0D7377"/><circle cx="34" cy="24" r="5" fill="#fff"/><path d="M24 34 L18 46 L26 42 Z" fill="#0D7377"/><path d="M44 34 L50 46 L42 42 Z" fill="#0D7377"/><path d="M34 40 L30 54 L34 50 L38 54 Z" fill="#E8590C"/>`,
   capitol: `<polygon points="48,4 51,12 60,8 57,17 68,14 61,23 70,26 59,30 62,40 53,36 52,46 48,40 44,46 43,36 34,40 37,30 26,26 35,23 28,14 39,17 36,8 45,12" fill="#B8292F"/><rect x="47" y="42" width="2" height="12" fill="#B8292F"/><line x1="20" y1="58" x2="52" y2="64" stroke="#1B3B6F" stroke-width="2.5"/><text x="56" y="66" font-size="10" font-weight="800" fill="#1B3B6F" font-family="DejaVu Sans,sans-serif">2030</text>`,
@@ -187,19 +292,19 @@ const THUMBS = {
   ballot: `<rect x="22" y="8" width="2" height="20" fill="#334155"/><rect x="24" y="8" width="12" height="3" fill="#1E6B45"/><rect x="24" y="11" width="12" height="3" fill="#F5A623"/><rect x="24" y="14" width="12" height="3" fill="#B8292F"/><path d="M0 44 Q26 32 48 44 Q70 52 96 42 L96 68 L0 68 Z" fill="#2E6B45"/><path d="M0 52 Q30 42 56 52 Q76 58 96 50 L96 68 L0 68 Z" fill="#1E4D2B"/><rect x="44" y="18" width="10" height="12" fill="#FFFFFF" stroke="#1B3B6F" stroke-width="1" transform="rotate(12 49 24)"/><rect x="36" y="32" width="26" height="24" fill="#1B3B6F"/><rect x="42" y="30" width="14" height="3" fill="#F6F2E9"/><path d="M42 46 L46 50 L56 40" stroke="#FFFFFF" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`,
   court: `<path d="M34 8 L58 18 L10 18 Z" fill="#1B3B6F"/><rect x="14" y="22" width="5" height="22" fill="#1B3B6F"/><rect x="31" y="22" width="5" height="22" fill="#1B3B6F"/><rect x="48" y="22" width="5" height="22" fill="#1B3B6F"/><rect x="10" y="48" width="48" height="5" fill="#1B3B6F"/>`,
   ship: `<path d="M10 40 L58 40 L52 54 L16 54 Z" fill="#334155"/><rect x="26" y="24" width="16" height="16" fill="#475569"/><rect x="40" y="16" width="4" height="10" fill="#475569"/><path d="M6 60 Q14 56 22 60 Q30 64 38 60 Q46 56 54 60 Q60 63 66 60" stroke="#7FA6C9" stroke-width="3" fill="none"/>`,
-  flamebig: `<circle cx="70" cy="14" r="3" fill="#5B6672" opacity="0.8"/><circle cx="74" cy="20" r="2.5" fill="#5B6672" opacity="0.8"/><rect x="18" y="12" width="14" height="10" fill="#FFFFFF" stroke="#B8292F" stroke-width="1.5"/><rect x="24" y="22" width="2" height="20" fill="#D8CFC0"/><path d="M48 6 Q58 18 58 28 A10 10 0 0 1 38 28 Q38 18 48 6 Z" fill="#E8590C"/><path d="M48 20 Q52 26 52 30 A4 4 0 0 1 44 30 Q44 26 48 20 Z" fill="#F5A623"/><rect x="10" y="42" width="76" height="16" fill="#0E1B29"/><path d="M10 47 L86 47 M10 52 L86 52" stroke="#334155" stroke-width="1.5"/><path d="M22 42 L30 58 M58 42 L66 58" stroke="#334155" stroke-width="2"/><rect x="0" y="58" width="96" height="10" fill="#0E1B29"/>`,
+  flamebig: `<circle cx="70" cy="14" r="3" fill="#5B6672" opacity="0.8"/><circle cx="74" cy="20" r="2.5" fill="#5B6672" opacity="0.8"/><rect x="18" y="12" width="14" height="10" fill="#FFFFFF" stroke="#B8292F" stroke-width="1.5"/><rect x="24" y="22" width="2" height="17" fill="#D8CFC0"/><path d="M48 6 Q58 18 58 28 A10 10 0 0 1 38 28 Q38 18 48 6 Z" fill="#E8590C"/><path d="M48 20 Q52 26 52 30 A4 4 0 0 1 44 30 Q44 26 48 20 Z" fill="#F5A623"/><rect x="10" y="39" width="76" height="16" fill="#0E1B29"/><path d="M10 44 L86 44 M10 49 L86 49" stroke="#334155" stroke-width="1.5"/><path d="M22 39 L30 55 M58 39 L66 55" stroke="#334155" stroke-width="2"/><rect x="0" y="55" width="96" height="13" fill="#B8292F"/><text x="48" y="65" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">37 DEAD</text>`,
   coins: `<circle cx="26" cy="34" r="16" fill="#1E6B45"/><circle cx="44" cy="28" r="14" fill="#1E6B45" opacity="0.75"/><text x="26" y="41" text-anchor="middle" font-size="20" font-weight="800" fill="#fff" font-family="DejaVu Sans,sans-serif">$</text>`,
   handshake: `<path d="M10 30 L26 18 L34 26 L42 18 L58 30 L50 44 L34 52 L18 44 Z" fill="#1B3B6F"/><path d="M26 34 L34 42 L44 32" stroke="#fff" stroke-width="3.5" fill="none" stroke-linecap="round"/>`,
   map: `<path d="M14 12 L30 8 L44 14 L56 10 L56 54 L42 58 L28 52 L12 56 Z" fill="#E3D9BE" stroke="#B3A67F" stroke-width="2"/><circle cx="34" cy="30" r="6" fill="#B8292F"/><circle cx="34" cy="30" r="11" fill="none" stroke="#B8292F" stroke-width="2"/>`,
   volcano: `<path d="M12 56 L28 18 L40 18 L56 56 Z" fill="#6B4A1F"/><path d="M28 18 L34 8 L40 18 Q34 24 28 18 Z" fill="#E8590C"/><path d="M20 56 Q28 44 34 48 Q40 52 48 56" stroke="#F5A623" stroke-width="3" fill="none"/>`,
-  storm: `<path d="M10 8 L6 16 M24 6 L20 14 M66 8 L62 16 M80 6 L76 14" stroke="#D8CFC0" stroke-width="2" opacity="0.7"/><polygon points="2,60 30,22 58,60" fill="#F6F2E9"/><polygon points="27,30 30,22 33,30" fill="#FFFFFF"/><polygon points="38,60 62,16 94,60" fill="#D8CFC0"/><polygon points="59,26 62,16 65,26" fill="#FFFFFF"/><rect x="0" y="60" width="96" height="8" fill="#232E3D"/>`,
+  storm: `<path d="M10 8 L6 16 M24 6 L20 14 M66 8 L62 16 M80 6 L76 14" stroke="#D8CFC0" stroke-width="2" opacity="0.7"/><polygon points="2,60 30,22 58,60" fill="#F6F2E9"/><polygon points="27,30 30,22 33,30" fill="#FFFFFF"/><polygon points="38,60 62,16 94,60" fill="#D8CFC0"/><polygon points="59,26 62,16 65,26" fill="#FFFFFF"/><rect x="0" y="60" width="96" height="8" fill="#232E3D"/>${chip(4, 4, '3,915', '#9E3D00')}`,
   trophy: `<path d="M26 10 L42 10 L42 26 Q42 34 34 34 Q26 34 26 26 Z" fill="#B7791F"/><path d="M26 14 L16 14 Q14 24 24 24 M42 14 L52 14 Q54 24 44 24" stroke="#B7791F" stroke-width="3" fill="none"/><rect x="30" y="34" width="8" height="10" fill="#B7791F"/><rect x="22" y="44" width="24" height="5" fill="#B7791F"/>`,
   hospital: `<rect x="14" y="14" width="40" height="40" rx="4" fill="#0D7377"/><rect x="30" y="22" width="8" height="24" fill="#fff"/><rect x="22" y="30" width="24" height="8" fill="#fff"/>`,
   book: `<path d="M12 14 L34 20 L56 14 L56 52 L34 58 L12 52 Z" fill="#7E3E6E"/><path d="M34 20 L34 58" stroke="#fff" stroke-width="2"/><path d="M18 24 L28 27 M18 32 L28 35 M40 24 L50 21 M40 32 L50 29" stroke="#fff" stroke-width="2"/>`,
-  missile: `<path d="M34 46 Q42 38 52 42" stroke="#94A3B8" stroke-width="3" fill="none" opacity="0.7"/><polygon points="26,52 58,14 64,20 32,58" fill="#9E3D00"/><polygon points="58,14 72,6 64,20" fill="#9E3D00"/><polygon points="26,52 18,60 32,58" fill="#9E3D00"/><path d="M20 60 L26 50 L30 60 L36 52 L34 62 L42 58 L32 66 L24 66 Z" fill="#E8590C"/><circle cx="29" cy="60" r="3" fill="#F5A623"/><rect x="56" y="42" width="32" height="18" fill="#334155"/><rect x="61" y="47" width="3" height="4" fill="#F6F2E9"/><rect x="67" y="47" width="3" height="4" fill="#F6F2E9"/><rect x="73" y="47" width="3" height="4" fill="#F6F2E9"/><rect x="79" y="47" width="3" height="4" fill="#F6F2E9"/>`,
+  missile: `<rect x="0" y="54" width="96" height="14" fill="#E0C9A6"/><path d="M34 46 Q42 38 52 42" stroke="#94A3B8" stroke-width="3" fill="none" opacity="0.7"/><polygon points="26,52 58,14 64,20 32,58" fill="#9E3D00"/><polygon points="58,14 72,6 64,20" fill="#9E3D00"/><polygon points="26,52 18,60 32,58" fill="#9E3D00"/><path d="M20 60 L26 50 L30 60 L36 52 L34 62 L42 58 L32 66 L24 66 Z" fill="#E8590C"/><circle cx="29" cy="60" r="3" fill="#F5A623"/><rect x="56" y="42" width="32" height="18" fill="#334155"/><rect x="61" y="47" width="3" height="4" fill="#F6F2E9"/><rect x="67" y="47" width="3" height="4" fill="#F6F2E9"/><rect x="73" y="47" width="3" height="4" fill="#F6F2E9"/><rect x="79" y="47" width="3" height="4" fill="#F6F2E9"/>`,
   handcuffs: `<circle cx="22" cy="32" r="13" fill="none" stroke="#1B3B6F" stroke-width="6"/><circle cx="46" cy="32" r="13" fill="none" stroke="#1B3B6F" stroke-width="6"/><rect x="30" y="28" width="9" height="8" rx="2" fill="#1B3B6F"/>`,
   chip: `<path d="M64 6 Q72 6 74 14" stroke="#B8292F" stroke-width="2" fill="none" stroke-dasharray="3 2"/><path d="M74 14 L70 12 L73 18 Z" fill="#B8292F"/><circle cx="48" cy="34" r="24" fill="#94A3B8"/><path d="M38 13 L38 55 M58 13 L58 55 M27 24 L69 24 M27 44 L69 44" stroke="#64748B" stroke-width="1"/><path d="M39 25 L31 17 M57 25 L65 17 M39 43 L31 51 M57 43 L65 51" stroke="#0D7377" stroke-width="1.5"/><circle cx="31" cy="17" r="2" fill="#0D7377"/><circle cx="65" cy="17" r="2" fill="#0D7377"/><circle cx="31" cy="51" r="2" fill="#0D7377"/><circle cx="65" cy="51" r="2" fill="#0D7377"/><rect x="39" y="25" width="18" height="18" rx="2" fill="#0D7377"/><rect x="44" y="30" width="8" height="8" fill="#FFFFFF"/><rect x="45" y="20" width="3" height="5" fill="#0D7377"/><rect x="45" y="43" width="3" height="5" fill="#0D7377"/><rect x="34" y="31" width="5" height="3" fill="#0D7377"/><rect x="57" y="31" width="5" height="3" fill="#0D7377"/>`,
-  bitcoin: `<line x1="20" y1="6" x2="20" y2="26" stroke="#B8292F" stroke-width="4"/><polygon points="15,22 25,22 20,31" fill="#B8292F"/><circle cx="48" cy="36" r="24" fill="#1E6B45"/><circle cx="48" cy="36" r="20" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.5"/><text x="48" y="45" text-anchor="middle" font-size="28" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">B</text><rect x="36" y="22" width="24" height="2" fill="#FFFFFF"/><text x="48" y="58" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">-14%</text>`,
+  bitcoin: `<rect x="0" y="58" width="96" height="10" fill="#A9CBB6"/><line x1="20" y1="6" x2="20" y2="26" stroke="#B8292F" stroke-width="4"/><polygon points="15,22 25,22 20,31" fill="#B8292F"/><circle cx="48" cy="36" r="24" fill="#1E6B45"/><circle cx="48" cy="36" r="20" fill="none" stroke="#FFFFFF" stroke-width="1" opacity="0.5"/><text x="48" y="45" text-anchor="middle" font-size="28" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">B</text><rect x="36" y="22" width="24" height="2" fill="#FFFFFF"/><text x="48" y="58" text-anchor="middle" font-size="10" font-weight="800" fill="#FFFFFF" font-family="DejaVu Sans,sans-serif">-14%</text>`,
   thermo: `<rect x="29" y="8" width="10" height="34" rx="5" fill="#6B4A1F"/><circle cx="34" cy="50" r="11" fill="#6B4A1F"/><circle cx="34" cy="50" r="5" fill="#fff"/><rect x="32" y="14" width="4" height="22" fill="#fff"/>`,
   music: `<ellipse cx="22" cy="50" rx="9" ry="7" fill="#7E3E6E"/><rect x="29" y="16" width="4" height="36" fill="#7E3E6E"/><path d="M33 16 Q46 20 46 32 L41 32 Q41 23 33 20 Z" fill="#7E3E6E"/><ellipse cx="50" cy="44" rx="7" ry="5.5" fill="#7E3E6E"/><rect x="55" y="12" width="4" height="34" fill="#7E3E6E"/>`,
 };

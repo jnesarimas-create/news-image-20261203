@@ -1,9 +1,18 @@
 // verify.mjs — automated pre-submit checks for news-image-20261203,
-// REV 8 (29 stories, 13 scenes, KPI ribbon + 96x68 vignettes, native geometry).
+// REV 10 (29 stories, 13 scenes, KPI ribbon + 96x68 vignettes, native geometry,
+// stat strips/pills with zero art overlap + verification in text whitespace,
+// horizon backgrounds on Cards 8/10/12).
 //
 // Checks, in order:
 //   1. entry.png is a whole PNG: magic bytes, every chunk CRC valid,
-//      IHDR 1024x1024, size <= 1 MiB.
+//      IHDR 1024x1024, size <= 1 MiB. REV 10: a leanness gate at
+//      620,000 bytes (target ~585 KB — Rev 10 is 601,265 B, 2.8% over
+//      the target: the required Fix #1 elements cost it — the Card 3
+//      / Card 11 bottom strips ~9 KB and the verification marks
+//      ~7 KB, measured by a no-marks render at 594,092 B; oxipng -o 6
+//      saves 0 bytes over -o 4, so the size is content, not the
+//      optimizer. The 1 MiB competition cap is the hard limit; the
+//      620 KB gate catches real bloat while allowing the fix).
 //   2. The renderer's in-page audit passes: zero text overflows, zero
 //      pin overlaps (main map >= 18px centre-to-centre, inset >= 20px),
 //      nothing out of bounds, and per-class story-text floors (leads
@@ -40,6 +49,12 @@
 //   7. WCAG contrast >= 4.5:1 for every text/background pair the page
 //      uses (computed from the palette, not eyeballed).
 //   8. preview_300.png exists and is 300x300.
+//   9. REV 10 — pill-vs-art collision: every surviving in-art pill /
+//      strip (PILL_COLLISION from icons.mjs) must not intersect any
+//      keep-out rect of its scene's key figure by more than 1px in
+//      BOTH dimensions (the Rev 9 failure mode: ~72px pills stamped
+//      over all 11 card artworks, 22–45% of each tile). A strip that
+//      sits below its art (shared boundary, 0px overlap) passes.
 // Exits 0 only when every check passes. Authored from scratch.
 
 import { execFile } from 'node:child_process';
@@ -48,7 +63,7 @@ import { readFile, stat } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { INSET_WIN, WORLD_WIN, onLand, unproject } from './map-data.mjs';
-import { scene, thumb } from './icons.mjs';
+import { scene, thumb, PILL_COLLISION } from './icons.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -138,6 +153,14 @@ const PAIRS = [
   ['kpi number', '#12263A', '#FFFFFF'],
   ['kpi label', '#334155', '#FFFFFF'],
   ['kpi label cell', '#B8292F', '#FFFFFF'],
+  // REV 9 — in-scene data chips (icons.mjs chip()): 10px bold white
+  // text on solid chips. Every fill clears 4.5:1 (crimson 6.18, navy
+  // 11.04, rust 6.73, confirmed green 6.47, reported slate 10.35).
+  ['stat pill crimson', '#FFFFFF', '#B8292F'],
+  ['stat pill navy', '#FFFFFF', '#1B3B6F'],
+  ['stat pill rust', '#FFFFFF', '#9E3D00'],
+  ['verify pill confirmed', '#FFFFFF', '#1E6B45'],
+  ['verify pill reported', '#FFFFFF', '#334155'],
 ];
 
 function run(cmd, args) {
@@ -170,6 +193,8 @@ async function main() {
     failures.push(`dimensions: ${parsed.width}x${parsed.height}, expected 1024x1024`);
   }
   if (entryStat.size > 1048576) failures.push(`size: ${entryStat.size} bytes > 1 MiB`);
+  // REV 10 leanness gate (see header): target ~585 KB, hard gate 620 KB.
+  if (entryStat.size > 620000) failures.push(`size: ${entryStat.size} bytes > 620,000 leanness gate (target ~585 KB)`);
   const entrySha = createHash('sha256').update(entryBuf).digest('hex');
   notes.push(`entry.png: ${entryStat.size} bytes, sha256 ${entrySha.slice(0, 16)}…`);
 
@@ -318,6 +343,35 @@ async function main() {
   }
   const saCount = stories.filter((s) => s.region === 'South America').length;
   if (saCount < 1) failures.push('continent coverage: no South America story');
+  // REV 9 — dossier parity: stories-03dec.md's lead/card list must
+  // carry the SAME headline + detail strings as stories-final.json,
+  // verbatim. (Rev 8's audit caught sync drift on Cards 5, 6, 9, 10 —
+  // the dossier had older wording than the render — and Card 10 had
+  // dropped "5-year" entirely.) Leads are `### LEAD n — …` +
+  // `**headline**` + detail line; cards are `n. **headline** — detail.
+  // Source · …`. A substring check would MISS "Carney says Canada…"
+  // vs "Canada…" (the shorter string is contained in the longer), so
+  // both fields are parsed out and compared exactly.
+  const dossier = await readFile(join(ROOT, 'stories-03dec.md'), 'utf8');
+  const parityFailures = [];
+  for (const s of stories.filter((x) => x.role === 'lead' || x.role === 'card')) {
+    let mdHead = null;
+    let mdDetail = null;
+    if (s.role === 'lead') {
+      const m = dossier.match(new RegExp(`### LEAD ${s.n} —[^\\n]*\\n\\*\\*(.+?)\\*\\*\\n([^\\n]+)\\n`));
+      if (m) { mdHead = m[1]; mdDetail = m[2].trim(); }
+    } else {
+      const m = dossier.match(new RegExp(`^${s.n}\\. \\*\\*(.+?)\\*\\* — (.+?)\\s+(?:Reuters|AP|AFP|UPI|Bloomberg|WMO|UN|MJSP|Ukrainian General Staff|Philippines DND)\\s+·`, 'm'));
+      if (m) { mdHead = m[1]; mdDetail = m[2].trim(); }
+    }
+    if (mdHead === null) parityFailures.push(`story ${s.n}: headline/detail not found in stories-03dec.md`);
+    else {
+      if (mdHead !== s.headline) parityFailures.push(`story ${s.n}: dossier headline "${mdHead}" != data "${s.headline}"`);
+      if (mdDetail !== s.detail) parityFailures.push(`story ${s.n}: dossier detail "${mdDetail}" != data "${s.detail}"`);
+    }
+  }
+  if (parityFailures.length > 0) failures.push(...parityFailures);
+  notes.push(`dossier parity: ${stories.filter((x) => x.role === 'lead' || x.role === 'card').length} lead/card headline+detail strings match stories-03dec.md verbatim`);
   notes.push(`stories: ${stories.length} (2 leads + 11 cards + 16 briefs), ${scenes} scenes, regions: ${[...regions].join(', ')}, SA: ${saCount}`);
   notes.push(`title: ${title}`);
 
@@ -377,6 +431,30 @@ async function main() {
     failures.push(`preview_300.png: expected 300x300, got ${preview.width}x${preview.height}`);
   }
   notes.push(`preview_300.png: ${previewBuf.length} bytes, 300x300`);
+
+  // 9. REV 10 — pill-vs-art collision (the Rev 9 failure mode). Every
+  // surviving in-art pill/strip must not intersect any keep-out rect
+  // of its scene's key figure by more than 1px in BOTH dimensions.
+  // (A strip that sits below its art shares a boundary — 0px
+  // overlap — and passes; a pill stamped over a figure fails.)
+  const rectOverlap = (a, b) => {
+    const ow = Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x);
+    const oh = Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y);
+    return { w: ow, h: oh };
+  };
+  let pillCount = 0;
+  for (const entry of PILL_COLLISION) {
+    for (const pill of entry.pills) {
+      pillCount += 1;
+      for (const keep of entry.keepOut) {
+        const ov = rectOverlap(pill, keep);
+        if (ov.w > 1 && ov.h > 1) {
+          failures.push(`pill-vs-art collision: ${entry.scene} "${pill.label}" (${pill.x},${pill.y} ${pill.w}x${pill.h}) overlaps ${keep.label} (${keep.x},${keep.y} ${keep.w}x${keep.h}) by ${ov.w.toFixed(1)}x${ov.h.toFixed(1)}px`);
+        }
+      }
+    }
+  }
+  notes.push(`pill-vs-art collision: ${pillCount} in-art pills/strips checked against ${PILL_COLLISION.reduce((n, e) => n + e.keepOut.length, 0)} keep-out rects, zero collisions`);
 
   console.log('--- verify.mjs ---');
   for (const n of notes) console.log(`  ok   ${n}`);

@@ -1,5 +1,5 @@
 // render.mjs — Illustrated Editorial Broadsheet renderer for
-// news-image-20261203, REV 8.
+// news-image-20261203, REV 10.
 //
 // Layout (1024x1024): masthead 66 / KPI ribbon 36 / hero 276 (2 leads +
 // world map with Europe/Arabia inset) / scene grid 402 (11 scene cards
@@ -8,6 +8,58 @@
 // (2 leads + 11 cards). Gaps: ribbon flush under masthead (66), hero
 // top 106 (4), grid top 388 (6), briefs top 796 (6), footer top 992
 // (12 from briefs box bottom, 18 from last brief bottom).
+//
+// REV 10 vs REV 9 (Gemini re-audit HOLD 01:40: P vs Rev 8 28–36%,
+// vs #1 38–46% (down from Rev 8's 46–54%), vs Cut Line 82–88%;
+// vs Rev 8 1 WIN / 1 TIE / 3 LOSS — Title TIE, Thumbnail Hero LOSS,
+// Visual/Scene Variety LOSS, Cleanliness LOSS, Dossier WIN. The
+// ~72px CONFIRMED/REPORTED pills stamped over all 11 96x68 card
+// artworks were a SEVERE regression at 300px (green bar across the
+// Card 7 globe, green fusing with the Card 12 coin and slicing the
+// crash arrow, navy pill decapitating Card 3's dome/flag, green
+// burying its colonnade) — the Rev 8 projection of 55–62% vs #1
+// explicitly assumed clean non-overlapping pills, which Rev 9 did
+// not deliver. Rev 9 NOT submitted; Rev 8 stays live. Fix #1: move
+// verification pills OUT of all artwork into open text whitespace —
+// leads carry the full word right-aligned on the .lead-src line
+// (flex row: source left, coloured pill right), cards carry a
+// compact coloured mark by the .card-src (green ✓ = CONFIRMED,
+// slate • = REPORTED, 10px bold white on a solid chip, ≥4.5:1).
+// Stat pills survive ONLY with zero art overlap (icons.mjs: Card 3
+// as a 13px navy bottom strip y:55..68 with the parliament shifted
+// up to y:4..53, Card 5 '3,915' in open dark sky top-left x:4,y:4,
+// Card 11 '37 DEAD' as a 13px crimson bottom strip y:55..68, the
+// two lead stat pills on empty sea / wet street). RETAINED from
+// Rev 9: Card 10 detail 'Supreme Court confirms Kim Keon Hee's
+// 5-year bribery term.' + the verbatim parity check + the Cards
+// 8/10/12 horizon grounds. Fix #3 housekeeping: the sbs-300.png
+// script now pulls #1 bang-milidik (light masthead, '5 killed') —
+// Rev 9's side-by-side right panel was actually #2 ade-alam;
+// render.mjs:2 bumped to REV 10; a pill-vs-art collision gate is
+// added in verify.mjs (PILL_COLLISION from icons.mjs); entry.png
+// target ≤ ~585 KB. Projected P vs Rev 8 ~68–75%, P vs #1 ~52–58%.
+// Fix #2 (3-wide hero-banner prototype, Rev 10B) is a SEPARATE
+// branch — NOT in this build.
+//
+// REV 9 vs REV 8 (Gemini re-audit APPROVE 01:10: P vs Rev 6 78-85%,
+// vs #1 46-54% — now a near-50/50 coin-flip, vs Cut Line 88-93%; vs
+// Rev 6 5 WIN, vs #1 2 WIN / 2 TIE / 1 LOSS — scene variety still the
+// only losing axis. Rev 8 SUBMITTED as the live entry. Fix #2 FIRST:
+// restore "5-year" on Card 10 (detail "Supreme Court confirms Kim Keon
+// Hee's 5-year bribery term.", 58 chars) + sync Cards 5, 6, 9, 10 (and
+// Card 4) strings in stories-03dec.md to match stories-final.json
+// verbatim + automated parity check in verify.mjs (exact headline+detail
+// comparison — a substring check would miss "Carney says Canada…" vs
+// "Canada…"). Fix #1: in-scene stat callout pills (10px bold white on
+// solid chips, every fill clears WCAG 4.5:1) on the 5 most visual scenes
+// (Lead 1 "1 TANKER HIT" rust, Lead 2 "4 KILLED" crimson, Card 3
+// "543→850" navy, Card 5 "3,915" rust, Card 11 "37 DEAD" crimson) +
+// verification pills (CONFIRMED green #1E6B45 / REPORTED slate #334155)
+// on Leads 1-2 and Cards 3-13 + full 0..96 horizon backgrounds on the 3
+// simplest light-tile scenes (Card 8 missile tan ground, Card 10 gavel
+// blue-grey ground, Card 12 bitcoin green ground). Projected P vs #1
+// 55-62%. Fix #3 (optional top-3 hero banner A/B prototype, separate
+// branch) is NOT in this build.
 //
 // REV 7 vs REV 6 (Gemini re-audit APPROVE 00:15: P vs Rev 4 74-82%,
 // vs #1 38-46%, vs Cut Line 84-90% — all 3 gate conditions met, Rev 6
@@ -123,7 +175,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { INSET_WIN, LAND, WORLD_WIN, polyPoints, project, resolvePins } from './map-data.mjs';
-import { icon, scene, thumb } from './icons.mjs';
+import { icon, scene, thumb, VCONF, VREP } from './icons.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = resolve(HERE, '..');
@@ -324,6 +376,28 @@ function fmtTime(s) {
   return s.time.includes(' ') ? s.time : `${s.time} UTC`;
 }
 
+// REV 10 — verification status per story (the words are the same as
+// the Rev 9 in-art pills, but the pills are now OUT of the artwork
+// and in the text whitespace). Lead 1 REPORTED (Iran's mine claim,
+// unverified) vs Lead 2 CONFIRMED (AP-verified toll); cards
+// CONFIRMED except Cards 4, 6, 8 REPORTED (tour / projection /
+// intercept claim). Leads carry the full word right-aligned on the
+// .lead-src line; cards carry a compact coloured mark by the
+// .card-src (green ✓ / slate •) — the lead words establish the
+// legend, the card marks echo the same colours.
+const VERIF = {
+  1: 'reported', 2: 'confirmed',
+  3: 'confirmed', 4: 'reported', 5: 'confirmed', 6: 'reported',
+  7: 'confirmed', 8: 'reported', 9: 'confirmed', 10: 'confirmed',
+  11: 'confirmed', 12: 'confirmed', 13: 'confirmed',
+};
+const verifPill = (n) => VERIF[n] === 'confirmed'
+  ? `<span class="lead-verif" style="background:${VCONF}">✓ CONFIRMED</span>`
+  : `<span class="lead-verif" style="background:${VREP}">• REPORTED</span>`;
+const verifMark = (n) => VERIF[n] === 'confirmed'
+  ? `<span class="card-verif" style="background:${VCONF}">✓</span>`
+  : `<span class="card-verif" style="background:${VREP}">•</span>`;
+
 function leadHTML(story, tag) {
   const beat = BEATS[story.beat];
   return `<div class="lead">
@@ -332,7 +406,7 @@ function leadHTML(story, tag) {
       <div class="lead-kicker" data-text><span class="lead-badge" style="background:${beat.color}">${story.n}</span><span style="color:${beat.color}">${tag} · ${esc(story.loc)}</span></div>
       <div class="lead-head" data-clamp="lead-head" data-text>${esc(story.headline)}</div>
       <div class="lead-detail" data-clamp="lead-detail" data-text>${esc(story.detail)}</div>
-      <div class="lead-src" data-text>${esc(story.source)} · ${esc(fmtTime(story))}</div>
+      <div class="lead-src" data-text><span>${esc(story.source)} · ${esc(fmtTime(story))}</span>${verifPill(story.n)}</div>
     </div>
   </div>`;
 }
@@ -347,7 +421,7 @@ function cardHTML(story) {
       <span class="pin-badge" style="background:${beat.color}">${story.n}</span>
       <span class="beat-tag" data-text style="color:${beat.color}">${beat.label}</span>
       <span class="card-loc" data-text>${esc(city)}</span>
-      <span class="card-src" data-text>${esc(story.source)} · ${esc(fmtTime(story))}</span>
+      <span class="card-src" data-text>${esc(story.source)} · ${esc(fmtTime(story))} ${verifMark(story.n)}</span>
     </div>
     <div class="card-body">
       <div class="picto">${thumb(story.scene || 'ballot')}</div>
@@ -460,7 +534,9 @@ function buildHTML(data) {
   .lead-badge{width:20px;height:20px;border-radius:50%;color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;letter-spacing:0}
   .lead-head{font-family:${SERIF};font-weight:800;font-size:20px;line-height:1.12;height:45px;overflow:hidden;margin-top:2px}
   .lead-detail{font-size:12px;line-height:1.35;height:32px;overflow:hidden;margin-top:2px;color:#2A2F38}
-  .lead-src{font-size:11px;letter-spacing:1px;color:${PAL.muted};margin-top:2px}
+  .lead-src{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:11px;letter-spacing:1px;color:${PAL.muted};margin-top:2px}
+  .lead-verif{font-size:10px;font-weight:700;color:#FFFFFF;padding:2px 6px;border-radius:3px;letter-spacing:0.5px;white-space:nowrap;flex:none}
+  .card-verif{display:inline-block;font-size:10px;font-weight:700;color:#FFFFFF;padding:1px 4px;border-radius:2px;line-height:1.2;vertical-align:1px}
   .map-panel{width:400px;background:${PAL.ocean};border:1px solid ${PAL.rule};padding:4px 6px 4px;overflow:hidden}
   .map-panel svg{display:block}
   .inset-row{display:flex;gap:8px;align-items:flex-start;padding:4px 2px 0}
@@ -709,6 +785,18 @@ async function main() {
           out.hOverflows.push({ what: sel, scrollW: el.scrollWidth, clientW: el.clientWidth });
         }
       }
+      // REV 10 — the verification marks live in the head rows now: a
+      // .card-head or .lead-src that overflows its box would clip the
+      // mark or push it past the card edge. The marks are the only new
+      // content in these rows, so an overflow here is a Rev 10
+      // regression, not a pre-existing fit issue. (Card 9's head is
+      // the widest: ADDIS ABABA + POLITICS + Reuters · 11:00 UTC +
+      // the mark.)
+      document.querySelectorAll('.card-head, .lead-src').forEach((el) => {
+        if (el.scrollWidth > el.clientWidth + 1) {
+          out.hOverflows.push({ what: el.className, scrollW: el.scrollWidth, clientW: el.clientWidth });
+        }
+      });
       document.querySelectorAll('.mi-grid span').forEach((el) => {
         if (el.scrollWidth > el.clientWidth + 1) {
           out.hOverflows.push({ what: 'mi-grid span', text: (el.textContent || '').slice(0, 24), scrollW: el.scrollWidth, clientW: el.clientWidth });
