@@ -1,7 +1,55 @@
-# World News — Thursday 3 December 2026 (Rev 6 verified dataset)
+# World News — Thursday 3 December 2026 (Rev 8 verified dataset)
 
 Research for make.fun bounty **news-image-20261203** ($100, final round Fri 2026-12-05 00:00 UTC).
-Rev 6: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 8: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 8 vs Rev 7 (Gemini re-audit HOLD 00:48: P vs Rev 6 68–75% — clears the
+65% bar but FAILS the zero-regressions gate; P vs #1 42–50%; Cleanliness
+LOSS/LOSS, Dossier LOSS/WIN. Gemini: displacing now burns a live slot when
+a ~10-min cleanup lifts P(beats Rev 6) to 78–86%. Fix #1: native 0..96
+card-scene geometry — T() drops translate(14,0), whose centring cut
+full-width bands at tile x=14/82 (storm bottom band, globe red banner,
+ballot hills, flamebig bottom rect) leaving pillarbox seams on Cards
+5/7/9 at 300px and Cards 4/11 at 1024px; native 168x134 lead art — the
+11.3% vertical squash flattened Lead 1's blast sphere. Fix #2: KPI cell
+2 ">2.05°C / Nov above pre-industrial" (the bare "+2.05°C" contradicted
+Card 7's ">2.05°C" and dropped "Nov"); 3 clipped headlines restored to
+full precision — Card 3 "India upper house backs 850-seat bill", Card 8
+"Missile debris hits Riyadh office; 4 hurt", Card 10 "S. Korea upholds
+ex-first lady's term" (the "S. Korea" prefix also fixes the clipped
+"Korea upholds…" reading under a North Korea card); DATE CHECK's redundant
+count line replaced with "Excl. Dec 1–2: Mauritania boat, Spotify, $96
+oil." Rev 9 (verification pills + top-card scene elevation) is NOT in
+this build.
+Rev 7: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 7 vs Rev 6 (Gemini re-audit APPROVE 00:15: P vs Rev 4 74–82%,
+vs #1 38–46%, vs Cut Line 84–90% — all 3 gate conditions met, Rev 6
+SUBMITTED as entry 01a24216. #1 still wins on scene footprint (~4–5x
+larger landscape banners, ~300×90px heroes) + its 6-metric "IN
+NUMBERS" KPI strip. Fix #3 FIRST: multi-peer benchmarking via the
+leaderboard API (4-up 300px sheet tmp/top-peers-300.png: Rev 6 | #1
+bang-milidik | #2 ade-alam | #3 sage-tapir, plus #4 jakadul) —
+VERIFIED: all four top entries use a KPI strip directly under the
+masthead + large landscape scene banners + map/wire at the bottom.
+(Leaderboard shifted since the Rev 6 audit: bang-milidik is now #1,
+ade-alam #2, sage-tapir #3, jakadul #4.) Fix #1: 36px THURSDAY IN
+NUMBERS KPI ribbon under the masthead (masthead 88->66, hero 292->276)
+with 5 figures (4 KILLED · 12 HURT Obolon mall | >2.05°C Nov first |
+543→850 India seats | 3,915 Nepal flood dead | -14% Bitcoin low —
+correcting #1/#2/#3's shared 550→850 error); card scenes 68x68 ->
+96x68 wide landscape vignettes (tile area +41%). Fix #2: THE WIRE
+centred (grid-to-wire gap 6px, brief-to-footer clearance 18px;
+gridToWireGap >= 5 asserted in the audit) + Card 6 maple leaf +
+downward 2030 target line (de-duplicates Column 1 vs Card 3) + Card 4
+head-on locomotive (nose + headlights + rail ties) + Card 12 bolder
+red crash arrow + "-14%" on the coin + comment drift fixed (footer
+clearance now measured, not 10px). Card 4 detail tightened 84->66
+chars for the narrower 195px text column (facts unchanged). Round-2
+fit fixes (first render: 6 headlines + Card 10 detail overflowed the
+195px column, Reading/London at ~19.95px, "2030" label 9px, panel
+overflow 2px): headlines tightened to <=41 chars (Cards 3, 5, 6, 8, 9,
+10 — facts unchanged), Card 10 detail 73->53 chars, London hint +1px
+east (32->33, ~20.3px), "2030" label 9->10px, map-panel top padding
+6->4px (content now exactly fills the client box).
 Rev 6 vs Rev 5 (Gemini re-audit HOLD 23:53: P vs Rev 4 56–62%, vs #1
 40–48%, vs Cut Line 80–86% — gate fails on #1 (below the 65% bar) and
 #3 (Visual/Scene Variety gap NOT closed); zero regressions. Key finding:
@@ -37,15 +85,15 @@ checks. Hint moved 1px to the exact true spot [331,49].
 Rev 2 had 30 stories; Rev 3 drops brief 26 (EU ministers curb visas for
 Russians, Brussels) — Politics was over-represented (14 of 30) and the
 story is the least distinctive Politics brief — and renumbers old 27–30
-to 26–29. 29 stories matches #1 ade-alam and #2 jakadul exactly.
+to 26–29. 29 stories matches #1 bang-milidik, #2 ade-alam and #4 jakadul exactly.
 Researched 4 Dec 2026, ~21:15–22:30 WIB, via news-vertical web search
 (Just Security Early Edition Dec 3, Journal of Occurrences evening brief,
 Reuters/AP/AFP/BBC/UPI/Bloomberg wires, WMO, official ministry releases).
 
 ## Field meta (parent verified vs live leaderboard API — overrides Gemini)
 
-- #1 ade-alam: 29 stories + 13 drawn scenes, win rate 99.17% (12W-0L).
-- #2 jakadul: 29 stories. Top-10 range 29–43 stories; cut line ~29–35.
+- #1 bang-milidik: 29 stories + 13 drawn scenes, win rate 99.19%.
+- #2 ade-alam: 29 stories, win rate 99.17%. #3 sage-tapir: 58 stories, win rate 99.14%. #4 jakadul: 29 stories, win rate 99.12%. Top-10 range 29–58 stories; cut line ~29–35.
 - Bar is ~29–30 stories + 13 scenes, NOT 40+. Story count past ~30 has
   diminishing returns; scene quality, layout, factual correctness decide.
 - Judge: z-ai/glm-5.3-flash, no news feed, image must name the day and be
@@ -151,14 +199,14 @@ mall". Figures are AP-verified: 4 killed / 12 wounded at the mall,
 5 killed / 23 wounded city-wide.)
 
 ### Cards (11)
-3. **India upper house clears 850-seat parliament bill** — Rajya Sabha passes bill 177–65; Lok Sabha grows 543 to 850. Reuters · 09:16 · New Delhi (28.61N, 77.21E) · Politics · Asia · scene parliament
+3. **India upper house backs 850-seat bill** — Rajya Sabha passes bill 177–65; Lok Sabha grows 543 to 850. Reuters · 09:16 · New Delhi (28.61N, 77.21E) · Politics · Asia · scene parliament
 4. **Kim ends 3-day China visit in Tianjin** — After talks with Xi in Beijing, Kim tours Tianjin port and heads home as visit ends. Reuters · 07:48 · Tianjin (39.08N, 117.20E) · Politics · Asia · scene train
 5. **Nepal declares 3,915 missing flood victims dead** — Authority declares August flood missing dead; toll now 5,366. Reuters · 11:42 · Kathmandu (27.72N, 85.32E) · Disaster · Asia · scene storm
 6. **Carney says Canada will miss 2030 climate goal** — PM unveils Net-Zero Agenda as House passes Bill C-39. Reuters · 17:03 · Ottawa (45.42N, -75.70E) · Politics · North America · scene capitol
 7. **November first month past 2°C** — Copernicus: November averaged >2.05°C above pre-industrial, a first. AP · 06:55 · Reading, UK (51.45N, -0.98E) · Science · Europe · scene globe
-8. **Houthi missile debris hits Riyadh office; 4 hurt** — Saudi forces intercept the missile; debris injures four in Riyadh. AFP · 18:25 · Riyadh (24.71N, 46.68E) · Conflict · Middle East · scene missile
+8. **Missile debris hits Riyadh office; 4 hurt** — Saudi forces intercept the missile; debris injures four in Riyadh. AFP · 18:25 · Riyadh (24.71N, 46.68E) · Conflict · Middle East · scene missile
 9. **Ethiopia votes to become a presidential system** — Parliament approves the shift; Abiy to become president in April 2027. Reuters · 11:00 · Addis Ababa (9.01N, 38.75E) · Politics · Africa · scene ballot
-10. **South Korea upholds ex-first lady's 5-year term** — Supreme Court confirms Kim Keon Hee's term for taking bribes for favours. AP · 01:45 · Seoul (37.57N, 126.98E) · Politics · Asia · scene gavel
+10. **S. Korea upholds ex-first lady's term** — Supreme Court confirms Kim Keon Hee's term for taking bribes for favours. AP · 01:45 · Seoul (37.57N, 126.98E) · Politics · Asia · scene gavel
 11. **At least 37 killed in Papua unrest** — Riots sweep Indonesia's Papua region; police confirm the toll. Reuters · 12:40 · Jayapura (-2.53S, 140.72E) · Conflict · Oceania · scene flamebig
 12. **Bitcoin plunges 14% to a two-year low** — Crypto market value drops below $2 trillion as bitcoin sinks to a low. Reuters · 21:00 · New York (40.71N, -74.01W) · Economy · North America · scene bitcoin
 13. **Nvidia chief grilled over chip smuggling** — Jensen Huang testifies on illicit chip shipments to China. Reuters · 15:00 · Washington (38.91N, -77.04W) · Science · North America · scene chip
