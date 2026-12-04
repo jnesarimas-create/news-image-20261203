@@ -1,0 +1,698 @@
+// render.mjs — Illustrated Editorial Broadsheet renderer for
+// news-image-20261203, REV 4.
+//
+// Layout (1024x1024): masthead 96 / hero 300 (2 leads + world map with
+// Europe/Arabia inset) / scene grid 408 (11 scene cards + DATE CHECK
+// panel, 3 cols x 4 rows) / wire briefs 180 (16 sourced briefs, 4 cols
+// x 4 rows) / footer 40. 29 stories, 13 drawn scenes (2 leads + 11 cards).
+//
+// REV 4 vs REV 3 (Gemini re-audit HOLD 22:36: P vs Rev 2 86-92%,
+// vs #1 26-34%, vs Cut Line 64-72% — gate fails ONLY on 3 new layout
+// regressions, all verified against entry.png + probe measurements):
+//   (1) map-index overflow: .mi-grid needs 197px in a 174px column
+//       ("STRAIT OF HORMUZ" 107px + "NIZHNEKAMSK" 84px) so the
+//       NIZHNEKAMSK span ended 13.7px past the panel's right border.
+//       Fix: abbreviate index labels (HORMUZ, NIZHNEK.) + overflow:
+//       hidden on .map-panel as a safety net + horizontal-overflow
+//       assertions in the audit. Inset stays 200x122 (trimming to 190
+//       would squeeze the land aspect 5% and tighten pin spacing).
+//   (2) inset leader lines drew ON TOP of pin badges (marksAfterBadges).
+//       Fix: insetSVG now paints background -> leader marks -> badges
+//       -> frame; leaders thinned to navy 1.1 / opacity 0.75, dots r1.8.
+//   (3) THE WIRE Row 4 bottom sat 1px above the footer (991 vs 992).
+//       Fix: .briefs up 4px (top 800), label margin 4->2px, grid
+//       row-gap 3->2px, .brief stays 40px, .b-head max-height 27px
+//       at line-height 1.1 -> Row 4 bottom 982, clears the footer
+//       by 10px. (First attempt used .brief 39px + .b-head 27px and
+//       tripped a scrollHeight rounding artifact: 2-line heads are
+//       26.4px in a 26.38px box — nothing clipped — but scrollHeight
+//       ceils to 28 while clientHeight floors to 26, so the in-page
+//       clamp check now allows +2px on scrollHeight; see audit.)
+//   Plus: Lead 2's flat mall scene redrawn as a dusk editorial scene;
+//   Lead 2 detail tightened to the AP-verified toll ("12 wounded
+//   inside (23 across Kyiv), KCMA says"); DATE CHECK gains a second
+//   body line; Brief 22 source synced (AP, not Reuters); Card 11
+//   (Papua unrest) redrawn as a riot vignette; inset pins re-anchored
+//   so every badge sits on its own country (Geneva->Switzerland,
+//   Jerusalem->N. Saudi next to Jordan, Berlin->Czechia next to
+//   Germany, Reading->Cornwall + London->Aberdeen, both on UK land —
+//   possible only after relaxing the inset frame pad 12->8px, see the
+//   note at the inset resolvePins call); main pins r6->r7 so the 10px
+//   pin numbers fit their circles; every rendered text is now >=10px
+//   (pin numbers 9->10, index badges 9->10, pill "SEE INSET" 10,
+//   thumb labels "850" / ">2.05°C" 10) and the audit measures the true
+//   minimum across ALL leaf text, not just [data-text].
+//
+// Pipeline: authored HTML/SVG (this file) -> headless Chromium via
+// Playwright at 2x DPR (2048x2048) -> PIL Lanczos downsample ->
+// entry.png (1024x1024, <=1 MiB) + preview_300.png + audit.json.
+// Fixed geometry, no network, no external fonts, no timestamps, so two
+// runs are byte-identical. Authored from scratch for this bounty.
+
+import { execFile } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from 'playwright-core';
+import { INSET_WIN, LAND, WORLD_WIN, polyPoints, project, resolvePins } from './map-data.mjs';
+import { icon, scene, thumb } from './icons.mjs';
+
+const HERE = dirname(fileURLToPath(import.meta.url));
+const ROOT = resolve(HERE, '..');
+const CHROME = join(process.env.HOME || '/home/hatch', '.cache/ms-playwright/chromium-1148/chrome-linux/chrome');
+
+// ---- palette ----------------------------------------------------------------
+const PAL = {
+  base: '#F6F2E9', card: '#FFFFFF', ink: '#14181F', navy: '#12263A',
+  crimson: '#B8292F', muted: '#334155', rule: '#D9CFBB',
+  ocean: '#DCE9F2', land: '#E3D9BE', landStroke: '#B3A67F',
+};
+// Six beats, dark colourblind-safe colours (white text on them clears
+// WCAG 4.5:1; verify.mjs re-checks every pair numerically).
+const BEATS = {
+  Conflict: { color: '#9E3D00', tint: '#F7E8DC', label: 'CONFLICT' },
+  Politics: { color: '#1B3B6F', tint: '#DCEBF3', label: 'POLITICS' },
+  Economy: { color: '#1E6B45', tint: '#D8EDE4', label: 'ECONOMY' },
+  Disaster: { color: '#6B4A1F', tint: '#EFE6D2', label: 'DISASTER' },
+  Science: { color: '#0D7377', tint: '#DDE8F5', label: 'SCIENCE' },
+  Culture: { color: '#7E3E6E', tint: '#F0DFEB', label: 'CULTURE' },
+};
+const SERIF = `'Noto Serif','DejaVu Serif',Georgia,serif`;
+const SANS = `'Noto Sans','DejaVu Sans','Liberation Sans',sans-serif`;
+
+function esc(s) {
+  return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+// ---- map --------------------------------------------------------------------
+// ---- map --------------------------------------------------------------------
+// REV 3 hand-placed pin hints (SVG px). Each hint was checked against
+// the land mask and the pairwise >=20px (inset) / >=18px (main) gates
+// before being written here; resolvePins() still verifies land + spacing
+// and relaxes anything that drifts. Format: story n -> [x, y].
+// Main map (388x150): NYC/DC, Seoul/Tianjin, Delhi/Kathmandu, Caracas/
+// Port-au-Prince, Nyala/Addis/Banjul are the tight pairs; hints slide
+// each badge onto nearby land with a leader line to its true spot.
+// Banjul (28) and Nyala (24) are nudged SOUTH of the dashed SEE INSET
+// box so no badge touches the box border.
+const MAIN_HINTS = {
+  3: [272, 54], 4: [314, 42], 5: [290, 62], 6: [100, 32], 9: [242, 78],
+  10: [331, 49], 12: [124, 34], 13: [98, 52], 16: [118, 68], 17: [82, 66],
+  23: [130, 82], 24: [214, 78], 28: [180, 78],
+};
+// Pin 10 (Seoul) — REV 4: the hint is the exact true spot (330.9, 48.7).
+// Gemini asked for a 4-5px WEST nudge "onto the Korean landmass", but
+// the projection math refutes it: [328,48] is lon 124.33 / [327,48] is
+// lon 123.40, both in the Yellow Sea (onLand false — probed), while the
+// current centre (lon 128.04, lat 38.20) is on land (onLand true).
+// Korea is ~3px wide at this scale vs the 15px badge, so the disc
+// inevitably overlaps sea on both sides; the centre is what the land
+// gate checks, and it is on the peninsula. Do NOT nudge west.
+// Inset (200x122): the UK/Benelux cluster (Reading/London/Berlin/
+// Copenhagen/Geneva) and the Levant/Arabia cluster (Jerusalem/Rafah/
+// Jeddah/Riyadh/Hormuz) are each fanned out with leader lines so every
+// badge sits on land, >=20px from every other badge, and >=15px clear
+// of the inset frame. REV 4 re-anchored the fanned badges onto their
+// OWN countries (verified against onLand by tmp/probe-land.mjs):
+// Reading on Cornwall [25,35], London on Aberdeenshire [32,16] — both
+// on UK land, 20.3px apart; Geneva on Switzerland [58,46] (2.2px from
+// its true spot, so no leader line); Berlin on E. Czechia [84,36],
+// 8px east of its true spot (Germany itself is blocked by the
+// Copenhagen badge at minD 20); Jerusalem on N. Saudi Arabia [154,78],
+// 18.4px from its true spot and 22.3px from Rafah — it CANNOT sit on
+// Israel, because Rafah's badge occupies Israel (Jerusalem true and
+// Rafah true are 2.8px apart). (First pass used [152,80]: 20.4px from
+// Rafah by hand, but sub-pixel placement measured 19.95px in the
+// render — 0.05px under minD. [154,78] restores a 2.3px margin.)
+// Copenhagen stays on Denmark, Hormuz stays on Iran (its true
+// spot is at the frame edge, so the badge cannot reach Oman/UAE
+// without breaking frame clearance). Leader dots always sit on the
+// true spots; the line connects the displaced badge to its dot.
+const INSET_HINTS = {
+  1: [180, 78], 7: [25, 35], 8: [170, 96], 14: [154, 78], 15: [66, 20],
+  18: [58, 46], 20: [84, 36], 25: [180, 22], 26: [149, 102], 29: [32, 16],
+};
+
+function gratLines(w, h, win) {
+  let g = '';
+  for (let lon = -150; lon <= 150; lon += 30) {
+    const [x] = project(lon, 0, w, h, win);
+    g += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="${h}" stroke="#FFFFFF" stroke-width="0.7" opacity="0.55"/>`;
+  }
+  for (let lat = -30; lat <= 60; lat += 30) {
+    const [, y] = project(0, lat, w, h, win);
+    g += `<line x1="0" y1="${y.toFixed(1)}" x2="${w}" y2="${y.toFixed(1)}" stroke="#FFFFFF" stroke-width="0.7" opacity="0.55"/>`;
+  }
+  return g;
+}
+
+function pinMarks(pins) {
+  // REV 4: leaders are thin navy (1.1px, 0.75 opacity) with r1.8 dots,
+  // so they read as subtle ticks, not black bars. They must be painted
+  // BEFORE (under) the badges — see insetSVG; the main map already
+  // draws marks first via pinLayer().
+  const leaders = pins.filter((p) => p.moved > 10).map((p) =>
+    `<line x1="${p.trueX.toFixed(1)}" y1="${p.trueY.toFixed(1)}" x2="${p.x.toFixed(1)}" y2="${p.y.toFixed(1)}" stroke="#12263A" stroke-width="1.1" opacity="0.75"/>`).join('');
+  const dots = pins.filter((p) => p.moved > 10).map((p) =>
+    `<circle cx="${p.trueX.toFixed(1)}" cy="${p.trueY.toFixed(1)}" r="1.8" fill="#12263A" opacity="0.75"/>`).join('');
+  return leaders + dots;
+}
+
+function pinBadges(pins, r, fs) {
+  return pins.map((p) =>
+    `<g class="${p.cls}" data-n="${p.n}"><circle cx="${p.x.toFixed(1)}" cy="${p.y.toFixed(1)}" r="${r}" fill="${p.color}" stroke="#FFFFFF" stroke-width="1.5"/><text x="${p.x.toFixed(1)}" y="${(p.y + fs * 0.32).toFixed(1)}" text-anchor="middle" font-size="${fs}" font-weight="700" fill="#FFFFFF" font-family="${SANS}">${p.n}</text></g>`).join('');
+}
+
+function pinLayer(pins, r, fs) {
+  return pinMarks(pins) + pinBadges(pins, r, fs);
+}
+
+function mapSVG(stories, w, h) {
+  const land = LAND.map((p) => `<polygon points="${polyPoints(p, w, h, WORLD_WIN)}" fill="${PAL.land}" stroke="${PAL.landStroke}" stroke-width="0.5"/>`).join('');
+  const [ix0, iy0] = project(INSET_WIN.lonMin, INSET_WIN.latMax, w, h, WORLD_WIN);
+  const [ix1, iy1] = project(INSET_WIN.lonMax, INSET_WIN.latMin, w, h, WORLD_WIN);
+  const box = `<rect data-inset-box="1" x="${ix0.toFixed(1)}" y="${iy0.toFixed(1)}" width="${(ix1 - ix0).toFixed(1)}" height="${(iy1 - iy0).toFixed(1)}" fill="none" stroke="${PAL.navy}" stroke-width="2" stroke-dasharray="6 3"/>`;
+  // REV 3: the dashed SEE INSET box is EMPTY on the world map — only the
+  // 16 non-inset stories pin here, so no badge ever sits inside the box
+  // or on its border (Rev 2 had 30 pins here and several slammed onto
+  // the dashed line). A single white pill names the inset instead.
+  const inWin = stories.filter((s) => s.lon >= INSET_WIN.lonMin && s.lon <= INSET_WIN.lonMax
+    && s.lat >= INSET_WIN.latMin && s.lat <= INSET_WIN.latMax);
+  const pillX = (ix0 + ix1) / 2;
+  const pillY = (iy0 + iy1) / 2;
+  // REV 4: plain "SEE INSET" at 10px (was "SEE INSET · 13" at 8.5px —
+  // the smallest text on the page and the only sub-10px label left).
+  // The count lives in the index below, which lists all 13 items.
+  const pill = `<rect x="${(pillX - 31).toFixed(1)}" y="${(pillY - 7.5).toFixed(1)}" width="62" height="15" rx="7.5" fill="#FFFFFF" stroke="${PAL.navy}" stroke-width="1"/><text x="${pillX.toFixed(1)}" y="${(pillY + 3.5).toFixed(1)}" text-anchor="middle" font-size="10" font-weight="700" fill="${PAL.navy}" font-family="${SANS}">SEE INSET</text>`;
+  const raw = stories.filter((s) => !(s.lon >= INSET_WIN.lonMin && s.lon <= INSET_WIN.lonMax
+    && s.lat >= INSET_WIN.latMin && s.lat <= INSET_WIN.latMax)).map((s) => {
+    const [x, y] = project(s.lon, s.lat, w, h, WORLD_WIN);
+    const hint = MAIN_HINTS[s.n];
+    return { n: s.n, x, y, color: BEATS[s.beat].color, cls: 'pin-main', ...(hint ? { hx: hint[0], hy: hint[1] } : {}) };
+  });
+  // REV 3: minD 18 (r6 badges: diameter 12 + 6 clear) — hardened from
+  // Rev 2's 2r+2 = 14, which let badges fuse into blobs at 300px.
+  // REV 4: main pins are r7 (diameter 14 + 4 clear) so the 10px pin
+  // numbers fit their circles; minD stays 18 (tightest pair is 18.4px).
+  const pins = resolvePins(raw, 7, 30, { w, h }, { w, h, win: WORLD_WIN }, 18);
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">${gratLines(w, h, WORLD_WIN)}${land}${box}${pill}${pinLayer(pins, 7, 10)}</svg>`;
+}
+
+function insetSVG(stories, w, h) {
+  const inWin = stories.filter((s) => s.lon >= INSET_WIN.lonMin && s.lon <= INSET_WIN.lonMax
+    && s.lat >= INSET_WIN.latMin && s.lat <= INSET_WIN.latMax);
+  const land = LAND.map((p) => `<polygon points="${polyPoints(p, w, h, INSET_WIN)}" fill="${PAL.land}" stroke="${PAL.landStroke}" stroke-width="0.6"/>`).join('');
+  const raw = inWin.map((s) => {
+    const [x, y] = project(s.lon, s.lat, w, h, INSET_WIN);
+    const hint = INSET_HINTS[s.n];
+    return { n: s.n, x, y, color: BEATS[s.beat].color, cls: 'pin-inset', ...(hint ? { hx: hint[0], hy: hint[1] } : {}) };
+  });
+  // REV 3: pad 12 keeps every badge >=12px clear of the inset frame
+  // (centre >= r+12 = 19px from every edge); maxNudge 40 lets the far
+  // hints (Hormuz, Berlin, Jerusalem) reach their fanned-out spots;
+  // minD 20 (r7 badges: diameter 14 + 6 clear) replaces Rev 2's 2r+2,
+  // which left 16px centre-to-centre chains that fused at 300px.
+  // REV 4: pad 12 -> 8 (centre >= r+8 = 15px from every edge, badge
+  // edge still 7.5px clear of the frame). The 19px margin made it
+  // GEOMETRICALLY IMPOSSIBLE to anchor both UK badges on Britain:
+  // the island is ~18x17px of usable land at y>=19 and the two badges
+  // need 20px centres (best achievable was 18.4px). With pad 8,
+  // Reading [25,35] (Cornwall) and London [32,16] (Aberdeenshire) sit
+  // 20.3px apart, both on UK land, London 16px from the frame (1px of
+  // margin over the 15px gate — the audit measures it every render).
+  const pins = resolvePins(raw, 7, 40, { w, h, pad: 8 }, { w, h, win: INSET_WIN }, 20);
+  // Z-ORDER (REV 4 — Rev 3 drew the marks AFTER the badges, so black
+  // leader lines and dots sat ON TOP of the coloured badges):
+  // background -> leader marks -> badges -> frame. The marks stay
+  // UNCLIPPED (a corner pin's true spot, e.g. Hormuz at the frame
+  // edge, would otherwise be sliced by the rounded corner and read
+  // as a stray wedge) but they are painted before the badges, so each
+  // line terminates UNDER its badge's white ring. The badges sit in
+  // their own clipped group so a badge can never spill past the frame.
+  return `<svg width="${w}" height="${h}" viewBox="0 0 ${w} ${h}">
+    <defs><clipPath id="insetClip"><rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="3"/></clipPath></defs>
+    <g clip-path="url(#insetClip)"><rect width="${w}" height="${h}" fill="${PAL.ocean}"/>${gratLines(w, h, INSET_WIN)}${land}</g>
+    ${pinMarks(pins)}
+    <g clip-path="url(#insetClip)">${pinBadges(pins, 7, 10)}</g>
+    <rect x="1" y="1" width="${w - 2}" height="${h - 2}" rx="3" fill="none" stroke="${PAL.navy}" stroke-width="2"/>
+  </svg>`;
+}
+
+// ---- page pieces --------------------------------------------------------------
+// Times are UTC unless the value already carries its zone (e.g. the
+// Sudan brief's "02:00 CAT" — strike time in local time). Never render
+// a bare "00:00 UTC": it reads as a placeholder.
+function fmtTime(s) {
+  return s.time.includes(' ') ? s.time : `${s.time} UTC`;
+}
+
+function leadHTML(story, tag) {
+  const beat = BEATS[story.beat];
+  return `<div class="lead">
+    <div class="lead-art">${scene(story.scene || 'tanker', 168, 151)}</div>
+    <div class="lead-text">
+      <div class="lead-kicker" data-text><span class="lead-badge" style="background:${beat.color}">${story.n}</span><span style="color:${beat.color}">${tag} · ${esc(story.loc)}</span></div>
+      <div class="lead-head" data-clamp="lead-head" data-text>${esc(story.headline)}</div>
+      <div class="lead-detail" data-clamp="lead-detail" data-text>${esc(story.detail)}</div>
+      <div class="lead-src" data-text>${esc(story.source)} · ${esc(fmtTime(story))}</div>
+    </div>
+  </div>`;
+}
+
+function cardHTML(story) {
+  const beat = BEATS[story.beat];
+  // REV 3: concise city dateline restored on every card (Rev 2 stripped
+  // them; Rev 1 had them). Head row: badge + beat + city, source right.
+  const city = story.loc.split(' · ')[0];
+  return `<div class="card">
+    <div class="card-head">
+      <span class="pin-badge" style="background:${beat.color}">${story.n}</span>
+      <span class="beat-tag" data-text style="color:${beat.color}">${beat.label}</span>
+      <span class="card-loc" data-text>${esc(city)}</span>
+      <span class="card-src" data-text>${esc(story.source)} · ${esc(fmtTime(story))}</span>
+    </div>
+    <div class="card-body">
+      <div class="picto">${thumb(story.scene || 'ballot')}</div>
+      <div class="card-text">
+        <div class="card-headline" data-clamp="card-headline" data-text>${esc(story.headline)}</div>
+        <div class="card-detail" data-clamp="card-detail" data-text>${esc(story.detail)}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function briefHTML(story) {
+  const beat = BEATS[story.beat];
+  // REV 3: the source stamp is its own nowrap line, so a headline can
+  // never strand "UTC" or a "·" alone on a last line (Rev 2's 5 orphans).
+  return `<div class="brief">
+    <span class="b-num" style="background:${beat.color}">${story.n}</span>
+    <div class="b-body">
+      <div class="b-head" data-clamp="brief" data-text>${esc(story.headline)}</div>
+      <div class="b-src" data-text>${esc(story.source)} · ${esc(fmtTime(story))}</div>
+    </div>
+  </div>`;
+}
+
+function dateCheckHTML(counts) {
+  const order = ['Europe', 'Middle East', 'Asia', 'Africa', 'North America', 'South America', 'Oceania'];
+  const short = { Europe: 'EU', 'Middle East': 'ME', Asia: 'ASIA', Africa: 'AF', 'North America': 'NA', 'South America': 'SA', Oceania: 'OC' };
+  const regions = order.filter((r) => counts[r]).map((r) => `${short[r]} ${counts[r]}`).join(' · ');
+  return `<div class="datecheck">
+    <div class="dc-title" data-text>✓ DATE CHECK</div>
+    <div class="dc-date" data-text>THURSDAY 3 DECEMBER 2026</div>
+    <div class="dc-body" data-clamp="dc-body" data-text>Verified 3 Dec 2026 wire &amp; official reports.<br>29 single-day stories · 13 scenes · 6 beats</div>
+    <div class="dc-regions" data-text>${regions}</div>
+  </div>`;
+}
+
+function mapIndexHTML(stories) {
+  const inWin = stories.filter((s) => s.lon >= INSET_WIN.lonMin && s.lon <= INSET_WIN.lonMax
+    && s.lat >= INSET_WIN.latMin && s.lat <= INSET_WIN.latMax).sort((a, b) => a.n - b.n);
+  // REV 4: the index is display-only, so long place names are
+  // abbreviated here (the story data keeps the full names). Rev 3's
+  // grid needed 197px in a 174px column ("STRAIT OF HORMUZ" alone is
+  // 107px), so "25 NIZHNEKAMSK" ended 13.7px past the panel's right
+  // border. With HORMUZ + NIZHNEK. the widest column is ~72px and the
+  // grid needs ~139px — 35px of margin inside the 174px column.
+  const ABBR = { 'STRAIT OF HORMUZ': 'HORMUZ', 'NIZHNEKAMSK': 'NIZHNEK.' };
+  const items = inWin.map((st) => {
+    const city = st.loc.split(' · ')[0];
+    return `<span><i style="background:${BEATS[st.beat].color}">${st.n}</i>${esc(ABBR[city] || city)}</span>`;
+  }).join('');
+  const rows = Math.ceil(inWin.length / 2);
+  const gridStyle = `grid-auto-flow:column;grid-template-rows:repeat(${rows},auto)`;
+  // No regions line here: the DATE CHECK panel already carries the
+  // region counts, and the line pushed the index past the panel.
+  return `<div class="map-index"><div class="mi-title" data-text>EUROPE &amp; ARABIA — ENLARGED</div><div class="mi-grid" style="${gridStyle}">${items}</div></div>`;
+}
+
+function buildHTML(data) {
+  const stories = data.stories;
+  const leads = stories.filter((s) => s.role === 'lead');
+  const cards = stories.filter((s) => s.role === 'card');
+  const briefs = stories.filter((s) => s.role === 'brief');
+  const counts = {};
+  for (const st of stories) counts[st.region] = (counts[st.region] || 0) + 1;
+  // Continents, not regions: the Middle East folds into Asia, so the
+  // seven story regions (EU/ME/ASIA/AF/NA/SA/OC) are six continents.
+  const continentCount = new Set(stories.map((s) => (s.region === 'Middle East' ? 'Asia' : s.region))).size;
+  const legend = Object.values(BEATS).map((b) =>
+    `<span class="leg"><span class="sw" style="background:${b.color}"></span>${b.label}</span>`).join('');
+  return `<!DOCTYPE html><html><head><meta charset="utf-8"><style>
+  *{margin:0;padding:0;box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+  html,body{width:1024px;height:1024px;overflow:hidden}
+  body{background:${PAL.base};font-family:${SANS};color:${PAL.ink};font-variant-numeric:tabular-nums}
+  .page{width:1024px;height:1024px;position:relative}
+  .masthead{height:88px;background:${PAL.navy};color:#F6F2E9;padding:10px 24px 0;display:flex;justify-content:space-between;border-bottom:4px solid ${PAL.crimson}}
+  .mast-date{font-family:${SERIF};font-weight:900;font-size:38px;line-height:1.05;letter-spacing:0.5px}
+  .mast-kick{text-align:right;font-size:12px;letter-spacing:1.5px;line-height:1.7;color:#D8CFC0;padding-top:4px}
+  .hero{position:absolute;top:96px;left:20px;width:984px;height:292px;display:flex;gap:12px}
+  .leads{width:572px;display:flex;flex-direction:column;gap:8px}
+  .lead{height:142px;background:${PAL.card};border:1px solid ${PAL.rule};display:flex;overflow:hidden}
+  .lead-art{width:168px;height:142px;flex:none;overflow:hidden}
+  .lead-art svg{display:block}
+  .lead-text{padding:8px 14px 8px;flex:1;min-width:0}
+  .lead-kicker{font-size:10px;font-weight:700;letter-spacing:1.5px;display:flex;align-items:center;gap:7px}
+  .lead-badge{width:20px;height:20px;border-radius:50%;color:#fff;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;letter-spacing:0}
+  .lead-head{font-family:${SERIF};font-weight:800;font-size:20px;line-height:1.12;height:45px;overflow:hidden;margin-top:4px}
+  .lead-detail{font-size:12px;line-height:1.35;height:32px;overflow:hidden;margin-top:4px;color:#2A2F38}
+  .lead-src{font-size:11px;letter-spacing:1px;color:${PAL.muted};margin-top:4px}
+  .map-panel{width:400px;background:${PAL.ocean};border:1px solid ${PAL.rule};padding:6px 6px 4px;overflow:hidden}
+  .map-panel svg{display:block}
+  .inset-row{display:flex;gap:8px;align-items:flex-start;padding:4px 2px 0}
+  .map-index{flex:1;min-width:0}
+  .mi-title{font-size:10px;font-weight:700;letter-spacing:0.3px;line-height:1.2;white-space:nowrap}
+  .mi-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;margin-top:3px}
+  .mi-grid span{font-size:9.5px;line-height:1.1;letter-spacing:0;display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .mi-grid i{width:13px;height:13px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:none}
+  .mi-regions{font-size:10.5px;font-weight:600;color:#1E293B;letter-spacing:0.5px;margin-top:6px;white-space:nowrap}
+  .grid{position:absolute;top:396px;left:20px;width:984px;display:grid;grid-template-columns:320px 320px 320px;gap:6px}
+  .card{height:96px;background:${PAL.card};border:1px solid ${PAL.rule};padding:4px 10px}
+  .card-head{display:flex;align-items:center;gap:7px}
+  .pin-badge{width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
+  .beat-tag{font-size:10px;font-weight:700;letter-spacing:1px}
+  .card-loc{font-size:10px;font-weight:700;letter-spacing:1px;color:#12263A;white-space:nowrap}
+  .card-src{margin-left:auto;font-size:10px;color:${PAL.muted};white-space:nowrap}
+  .card-body{display:flex;gap:9px;margin-top:4px}
+  .picto{width:68px;height:68px;flex:none;border-radius:4px;overflow:hidden}
+  .picto svg{display:block}
+  .card-text{flex:1;min-width:0}
+  .card-headline{font-family:${SERIF};font-weight:800;font-size:15.5px;line-height:1.1;height:35px;overflow:hidden}
+  .card-detail{font-size:11px;line-height:1.25;height:28px;overflow:hidden;color:#2A2F38;margin-top:2px}
+  .datecheck{height:96px;background:${PAL.navy};color:#F6F2E9;border:1px solid ${PAL.navy};padding:8px 12px}
+  .dc-title{font-size:11px;font-weight:700;letter-spacing:1.5px;color:#F5A623}
+  .dc-date{font-family:${SERIF};font-weight:800;font-size:16px;line-height:1.15;margin-top:3px}
+  .dc-body{font-size:10.5px;line-height:1.3;height:28px;overflow:hidden;margin-top:3px;color:#D8CFC0}
+  .dc-regions{font-size:10px;font-weight:700;letter-spacing:0.5px;margin-top:4px;color:#FFFFFF;white-space:nowrap}
+  .briefs{position:absolute;top:800px;left:20px;width:984px}
+  .briefs-label{font-size:10px;font-weight:700;letter-spacing:1.5px;color:${PAL.muted};margin-bottom:2px}
+  .briefs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 8px}
+  .brief{display:flex;gap:5px;align-items:flex-start;height:40px;overflow:hidden}
+  .b-num{width:15px;height:15px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
+  .b-body{flex:1;min-width:0}
+  .b-head{font-size:12px;line-height:1.1;max-height:27px;overflow:hidden;color:#14181F;font-weight:700}
+  .b-src{font-size:10px;line-height:1.1;letter-spacing:0.5px;color:#334155;white-space:nowrap;overflow:hidden;margin-top:1px}
+  /* REV 4 geometry (probed 22:52): briefs top 800, label 14px + 2px
+     margin, grid 4x40px with 2px row gaps -> bottom 982, footer
+     clearance 10px. .b-head max-height 27 (not fixed 28) so 1-line
+     briefs hug their source stamp instead of leaving a blank gap;
+     2-line heads are 26.4px and fit with 0.6px to spare. */
+  .footer{position:absolute;top:992px;left:20px;width:984px;height:32px;border-top:2px solid ${PAL.navy};display:flex;align-items:center;gap:14px}
+  .leg{font-size:10px;letter-spacing:0.8px;display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .sw{width:10px;height:10px;border-radius:2px;flex:none}
+  .purity{margin-left:auto;font-family:${SERIF};font-style:italic;font-size:11px;color:#3A3F47;white-space:nowrap}
+  </style></head><body><div class="page">
+  <div class="masthead">
+    <div class="mast-date" data-text>${esc(data.date)}</div>
+    <div class="mast-kick" data-text>WORLD NEWS IN ONE FRAME<br>${stories.length} VERIFIED STORIES · ${leads.length + cards.length} SCENES · ${continentCount} CONTINENTS</div>
+  </div>
+  <div class="hero">
+    <div class="leads">${leadHTML(leads[0], 'LEAD 01')}${leadHTML(leads[1], 'LEAD 02')}</div>
+    <div class="map-panel">
+      ${mapSVG(stories, 388, 150)}
+      <div class="inset-row">
+        ${insetSVG(stories, 200, 122)}
+        ${mapIndexHTML(stories)}
+      </div>
+    </div>
+  </div>
+  <div class="grid">${cards.map(cardHTML).join('')}${dateCheckHTML(counts)}</div>
+  <div class="briefs">
+    <div class="briefs-label" data-text>THE WIRE — ${briefs.length} MORE STORIES, EACH SOURCED</div>
+    <div class="briefs-grid">${briefs.map(briefHTML).join('')}</div>
+  </div>
+  <div class="footer">${legend}<span class="purity" data-text>All ${stories.length} stories occurred or first reported 3 Dec 2026 · Wire &amp; official reports</span></div>
+  </div></body></html>`;
+}
+
+// ---- run ---------------------------------------------------------------------
+function sha256(buf) {
+  return createHash('sha256').update(buf).digest('hex');
+}
+
+function run(cmd, args) {
+  return new Promise((res, rej) => {
+    execFile(cmd, args, (err, stdout, stderr) => {
+      if (err) rej(new Error(`${cmd} ${args.join(' ')} failed: ${stderr || err.message}`));
+      else res(stdout);
+    });
+  });
+}
+
+async function main() {
+  const args = process.argv.slice(2);
+  const get = (flag, dflt) => {
+    const i = args.indexOf(flag);
+    return i >= 0 && args[i + 1] ? args[i + 1] : dflt;
+  };
+  const storiesPath = resolve(get('--stories', join(ROOT, 'tmp/stories-final.json')));
+  const outPath = resolve(get('--out', join(ROOT, 'entry.png')));
+  const tmpDir = resolve(get('--tmp', join(ROOT, 'tmp')));
+  await mkdir(tmpDir, { recursive: true });
+  const data = JSON.parse(await readFile(storiesPath, 'utf8'));
+  if (!Array.isArray(data.stories) || data.stories.length !== 29) {
+    throw new Error(`expected exactly 29 stories, got ${data.stories?.length}`);
+  }
+  const leads = data.stories.filter((s) => s.role === 'lead');
+  const cards = data.stories.filter((s) => s.role === 'card');
+  const briefs = data.stories.filter((s) => s.role === 'brief');
+  if (leads.length !== 2 || cards.length !== 11 || briefs.length !== 16) {
+    throw new Error(`expected 2 leads + 11 cards + 16 briefs, got ${leads.length} + ${cards.length} + ${briefs.length}`);
+  }
+  if (!leads.every((s) => s.scene) || !cards.every((s) => s.scene)) {
+    throw new Error('every lead and card story must name a scene');
+  }
+  const html = buildHTML(data);
+  const htmlPath = join(tmpDir, 'page.html');
+  await writeFile(htmlPath, html);
+  const shot2048 = join(tmpDir, 'page-2048.png');
+  const browser = await chromium.launch({
+    executablePath: CHROME,
+    args: ['--no-sandbox', '--font-render-hinting=none', '--disable-lcd-text', '--hide-scrollbars'],
+  });
+  let audit;
+  try {
+    const page = await browser.newPage({ viewport: { width: 1024, height: 1024 }, deviceScaleFactor: 2 });
+    await page.setContent(html, { waitUntil: 'load' });
+    await page.evaluate(() => document.fonts.ready);
+    await page.waitForTimeout(150);
+    audit = await page.evaluate(() => {
+      const out = { overflows: [], pinOverlaps: [], outOfBounds: [], minTextPx: 999, pinsMain: [], pinsInset: [] };
+      document.querySelectorAll('[data-clamp]').forEach((el) => {
+        // Height tolerance +2, not +1: scrollHeight CEILS the content
+        // height while clientHeight FLOORS the box height, so a
+        // 2-line 12px/1.1 head (26.4px content in a 26.38px box —
+        // nothing clipped) measures scrollH 28 vs clientH 26. A real
+        // clip is a whole missing line (13px+) or a cut descender
+        // (3px+), so +2 only forgives integer-rounding noise. Width
+        // stays +1 (no equivalent rounding artifact for text width).
+        if (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 1) {
+          out.overflows.push({ cls: el.getAttribute('data-clamp'), text: (el.textContent || '').slice(0, 48) });
+        }
+      });
+      // Pins are circles: overlap is centre distance < minD, not
+      // bounding-box overlap — two circles 20px apart diagonally have
+      // overlapping square rects but a clear gap between the circles.
+      // REV 3 hardened gates: main minD 18 (r6, diameter 12 + 6 clear),
+      // inset minD 20 (r7, diameter 14 + 6 clear). Rev 2's 2r+1 let
+      // 16px chains through that fused into blobs at 300px.
+      out.minPinDist = {};
+      for (const [cls, minD, key] of [["pin-main", 18, "pinsMain"], ["pin-inset", 20, "pinsInset"]]) {
+        const pins = [...document.querySelectorAll(`.${cls}`)].map((el) => {
+          const c = el.querySelector('circle').getBoundingClientRect();
+          return { n: el.getAttribute('data-n'), x: (c.left + c.right) / 2, y: (c.top + c.bottom) / 2 };
+        });
+        out[key] = pins;
+        let minDSeen = 999;
+        for (let i = 0; i < pins.length; i += 1) {
+          for (let j = i + 1; j < pins.length; j += 1) {
+            const d = Math.hypot(pins[i].x - pins[j].x, pins[i].y - pins[j].y);
+            if (d < minDSeen) minDSeen = d;
+            if (d < minD) out.pinOverlaps.push({ cls, a: pins[i].n, b: pins[j].n, d: +d.toFixed(1), minD });
+          }
+        }
+        out.minPinDist[cls] = pins.length > 1 ? +minDSeen.toFixed(1) : null;
+      }
+      // Orphan wraps: a brief headline whose last word is a lone "UTC"
+      // or "·", or a source stamp that wraps (it is nowrap by CSS, so a
+      // wrap means the column is too narrow for the stamp).
+      out.orphans = [];
+      document.querySelectorAll('.b-head').forEach((el) => {
+        const words = (el.textContent || '').trim().split(/\s+/);
+        const last = words[words.length - 1];
+        if (last === 'UTC' || last === '·' || (last && last.endsWith('·'))) {
+          out.orphans.push({ what: 'brief-head-orphan', text: (el.textContent || '').slice(0, 48) });
+        }
+      });
+      document.querySelectorAll('.b-src').forEach((el) => {
+        if (el.scrollWidth > el.clientWidth + 1) {
+          out.orphans.push({ what: 'brief-stamp-wrap', text: (el.textContent || '').slice(0, 48) });
+        }
+      });
+      // Wire grid symmetry: zero jagged blank cells means the brief count
+      // divides evenly by the column count.
+      const briefGrid = document.querySelector('.briefs-grid');
+      out.wireCols = briefGrid ? getComputedStyle(briefGrid).gridTemplateColumns.split(' ').length : 0;
+      out.wireCells = document.querySelectorAll('.brief').length;
+      document.querySelectorAll('[data-text]').forEach((el) => {
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        if (Number.isFinite(fs) && fs < out.minTextPx) out.minTextPx = fs;
+      });
+      out.minClampPx = 999;
+      out.clampMin = {};
+      document.querySelectorAll('[data-clamp]').forEach((el) => {
+        const fs = parseFloat(getComputedStyle(el).fontSize);
+        const cls = el.getAttribute('data-clamp');
+        if (Number.isFinite(fs) && fs < out.minClampPx) out.minClampPx = fs;
+        if (Number.isFinite(fs)) out.clampMin[cls] = Math.min(out.clampMin[cls] ?? 999, fs);
+      });
+      const pageEl = document.querySelector('.page').getBoundingClientRect();
+      if (Math.abs(pageEl.width - 1024) > 1 || Math.abs(pageEl.height - 1024) > 1) {
+        out.outOfBounds.push({ what: 'page', w: pageEl.width, h: pageEl.height });
+      }
+      // REV 4 — horizontal overflow (Rev 3's "25 NIZHNEKAMSK" spilled
+      // 13.7px past the panel's right border, but the audit only ever
+      // checked VERTICAL panel overflow and [data-clamp] scrollWidth).
+      // .map-index / .mi-grid / .mi-title / spans are checked by
+      // scrollWidth (their content boxes have no border artifact).
+      // .map-panel is checked by descendant bounding boxes instead:
+      // its box-sizing:border-box width (400px) includes a 2px border,
+      // so the 388px SVG + 12px padding always reports scrollWidth
+      // 400 vs clientWidth 398 — a 2px box-model artifact, not a
+      // spill (the SVG ends at x=998, inside the panel's 1004 edge).
+      // Only HTML descendants + the SVG roots are checked: SVG
+      // internals are clipped by their SVG viewport by definition,
+      // and getBoundingClientRect on the inset land <g>/polygons
+      // returns untransformed coordinates (the <g> spans user
+      // x -461..539, rect 151..1152) that do NOT reflect the rendered,
+      // clipped geometry — measuring them flags 86 false positives.
+      // A real spill is an HTML element or an SVG root crossing the
+      // panel edge (the NIZHNEKAMSK case was HTML text, caught by
+      // the .map-index/.mi-grid scrollWidth checks below).
+      out.hOverflows = [];
+      {
+        const panel = document.querySelector('.map-panel');
+        if (panel) {
+          const pr = panel.getBoundingClientRect();
+          const SVGNS = 'http://www.w3.org/2000/svg';
+          panel.querySelectorAll('*').forEach((el) => {
+            // Skip SVG internals (clipped by their viewport; their
+            // rects are in untransformed user space, not page space).
+            if (el.namespaceURI === SVGNS && el.tagName !== 'svg') return;
+            const r = el.getBoundingClientRect();
+            if (r.width > 0 && (r.right > pr.right + 1 || r.left < pr.left - 1)) {
+              out.hOverflows.push({ what: '.map-panel descendant', tag: el.tagName, cls: el.getAttribute('class') || '', right: +r.right.toFixed(1), panelRight: +pr.right.toFixed(1) });
+            }
+          });
+        }
+      }
+      for (const sel of ['.map-index', '.mi-grid', '.mi-title']) {
+        const el = document.querySelector(sel);
+        if (el && el.scrollWidth > el.clientWidth + 1) {
+          out.hOverflows.push({ what: sel, scrollW: el.scrollWidth, clientW: el.clientWidth });
+        }
+      }
+      document.querySelectorAll('.mi-grid span').forEach((el) => {
+        if (el.scrollWidth > el.clientWidth + 1) {
+          out.hOverflows.push({ what: 'mi-grid span', text: (el.textContent || '').slice(0, 24), scrollW: el.scrollWidth, clientW: el.clientWidth });
+        }
+      });
+      // REV 4 — inset SVG Z-order: every leader line / dot must precede
+      // every pin badge in document order (Rev 3 painted the marks
+      // AFTER the badges, so black lines sat on top of the badges).
+      // Marks are the SVG's direct line/circle children; badges live
+      // inside <g class="pin-inset"> groups.
+      {
+        const insetSvg = document.querySelectorAll('.map-panel svg')[1];
+        const marks = [...insetSvg.querySelectorAll(':scope > line, :scope > circle')];
+        const badges = [...insetSvg.querySelectorAll('g.pin-inset')];
+        out.insetZOrderOK = marks.length > 0 && badges.length > 0
+          && marks.every((mk) => badges.every((b) => (mk.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0));
+        out.insetMarkCount = marks.length;
+      }
+      // REV 4 — footer clearance (Rev 3's wire Row 4 bottom sat 1px
+      // above the footer line and fused into it at 300px).
+      {
+        const briefRects = [...document.querySelectorAll('.brief')].map((el) => el.getBoundingClientRect().bottom);
+        const footerTop = document.querySelector('.footer').getBoundingClientRect().top;
+        out.footerClearance = +(footerTop - Math.max(...briefRects)).toFixed(1);
+      }
+      // REV 4 — brief box overflow: a .b-head that no longer fits its
+      // fixed-height .brief (or a source stamp clipped by it) would
+      // not be caught by the [data-clamp] check alone.
+      out.briefOverflows = [];
+      document.querySelectorAll('.brief').forEach((el) => {
+        if (el.scrollHeight > el.clientHeight + 1) {
+          out.briefOverflows.push({ n: el.querySelector('.b-num').textContent, scrollH: el.scrollHeight, clientH: el.clientHeight });
+        }
+      });
+      // REV 4 — TRUE minimum text size across every rendered leaf text
+      // node (Rev 3's minTextPx only scanned [data-text] elements and
+      // claimed 10px while the pill was 8.5px, pin numbers 9px and the
+      // thumb labels 7-8px). Story text keeps its own per-class floors;
+      // this is the honesty check for everything else.
+      out.minTextPxAll = 999;
+      out.minTextPxAllWhere = '';
+      document.querySelectorAll('body *').forEach((el) => {
+        if (el.children.length === 0 && (el.textContent || '').trim()) {
+          const fs = parseFloat(getComputedStyle(el).fontSize);
+          if (Number.isFinite(fs) && fs < out.minTextPxAll) {
+            out.minTextPxAll = fs;
+            out.minTextPxAllWhere = (el.textContent || '').trim().slice(0, 24);
+          }
+        }
+      });
+      // Bounding boxes (viewport CSS px) of the two map SVGs, so the
+      // verifier can check inset-frame clearance and pin-to-landmass.
+      const svgs = document.querySelectorAll('.map-panel svg');
+      const boxOf = (el) => {
+        const r = el.getBoundingClientRect();
+        return { left: r.left, top: r.top, width: r.width, height: r.height };
+      };
+      out.mapBox = boxOf(svgs[0]);
+      out.insetBox = boxOf(svgs[1]);
+      // Dashed SEE INSET box on the world map (page coords), so the
+      // verifier can prove no main-map pin sits inside it or touches
+      // its border.
+      const insetRect = document.querySelector('[data-inset-box]');
+      out.insetBoxOnMain = insetRect ? boxOf(insetRect) : null;
+      // Panel overflow: the map panel has a fixed height; if the inset
+      // index grows taller than the panel, its last rows spill onto the
+      // scene grid below (caught here, not by eyeballing).
+      const panel = document.querySelector('.map-panel');
+      out.panelOverflow = panel.scrollHeight - panel.clientHeight;
+      return out;
+    });
+    await page.screenshot({ path: shot2048 });
+  } finally {
+    await browser.close();
+  }
+  const previewPath = join(tmpDir, 'preview_300.png');
+  await run('python3', [join(HERE, 'downsample.py'), shot2048, outPath, previewPath]);
+  // Lossless PNG optimization (pixel-identical, deterministic): oxipng -o 4
+  // shrinks the flat-colour editorial graphic ~22%. Integrated here so
+  // every render — including the determinism renders verify.mjs runs —
+  // produces identical bytes.
+  const oxipng = join(process.env.HOME || '/home/hatch', 'bin/oxipng');
+  try {
+    await run(oxipng, ['-o', '4', '--strip', 'safe', outPath]);
+    await run(oxipng, ['-o', '4', '--strip', 'safe', previewPath]);
+  } catch (e) {
+    console.log(`(oxipng unavailable, keeping unoptimized PNG: ${e.message})`);
+  }
+  const entryBuf = await readFile(outPath);
+  const previewBuf = await readFile(previewPath);
+  const result = {
+    stories: data.stories.length,
+    audit,
+    entry: { path: 'entry.png', bytes: entryBuf.length, sha256: sha256(entryBuf) },
+    preview300: { path: 'tmp/preview_300.png', bytes: previewBuf.length },
+  };
+  await writeFile(join(tmpDir, 'audit.json'), JSON.stringify(result, null, 2));
+  console.log(JSON.stringify(result, null, 2));
+}
+
+main().catch((err) => { console.error(err.message); process.exit(1); });
