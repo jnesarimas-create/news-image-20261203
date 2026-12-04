@@ -1,10 +1,30 @@
 // render.mjs — Illustrated Editorial Broadsheet renderer for
-// news-image-20261203, REV 4.
+// news-image-20261203, REV 6.
 //
 // Layout (1024x1024): masthead 96 / hero 300 (2 leads + world map with
 // Europe/Arabia inset) / scene grid 408 (11 scene cards + DATE CHECK
 // panel, 3 cols x 4 rows) / wire briefs 180 (16 sourced briefs, 4 cols
 // x 4 rows) / footer 40. 29 stories, 13 drawn scenes (2 leads + 11 cards).
+//
+// REV 6 vs REV 5 (Gemini re-audit HOLD 23:53: P vs Rev 4 56-62%,
+// vs #1 40-48%, vs Cut Line 80-86% — gate fails on #1 (below the 65%
+// bar) and #3 (Visual/Scene Variety gap NOT closed); zero regressions.
+// Key finding: Rev 5 is ~95% visually identical to Rev 4 at 300px —
+// the 5 card micro-details dissolve into 1-3px noise, Card 11 slightly
+// more crowded. Fix #1: true tonal/silhouette thumb overhaul (icons.mjs)
+// — one large silhouette per thumb on a strong background tone (5 dark
+// + 6 light/two-tone tiles) + 1px inner frame, verified at native
+// 300x300px, NOT 3x crops; Lead 2's 3 matchstick evacuee figures
+// replaced by a dark-slate wet street. Fix #2: THE WIRE editorial band
+// framing (bg #EFE9DC, 2px top border, 1px side/bottom #D5CBB5, 5px 8px
+// padding) + deeper map land borders (PAL.landStroke #9A8C62, 0.7px) and
+// warmer land fill (#DFD3B2). The band's +13px (padding 10 + borders 3)
+// is paid back by .grid top 396->394, label line-height 1.1 + margin
+// 2->1, briefs-grid row-gap 2->1 and .brief 40->39, so wire Row 4
+// bottom stays 982 and footer clearance stays 10px. Fix #3: headers
+// bumped REV 4 -> REV 6 (render.mjs:2, stories-03dec.md:1); #1's
+// artifact fetched via the leaderboard API for a 300px side-by-side
+// (peer benchmarking now possible: the artifact endpoint serves it).
 //
 // REV 4 vs REV 3 (Gemini re-audit HOLD 22:36: P vs Rev 2 86-92%,
 // vs #1 26-34%, vs Cut Line 64-72% — gate fails ONLY on 3 new layout
@@ -66,7 +86,7 @@ const CHROME = join(process.env.HOME || '/home/hatch', '.cache/ms-playwright/chr
 const PAL = {
   base: '#F6F2E9', card: '#FFFFFF', ink: '#14181F', navy: '#12263A',
   crimson: '#B8292F', muted: '#334155', rule: '#D9CFBB',
-  ocean: '#DCE9F2', land: '#E3D9BE', landStroke: '#B3A67F',
+  ocean: '#DCE9F2', land: '#DFD3B2', landStroke: '#9A8C62',
 };
 // Six beats, dark colourblind-safe colours (white text on them clears
 // WCAG 4.5:1; verify.mjs re-checks every pair numerically).
@@ -170,7 +190,7 @@ function pinLayer(pins, r, fs) {
 }
 
 function mapSVG(stories, w, h) {
-  const land = LAND.map((p) => `<polygon points="${polyPoints(p, w, h, WORLD_WIN)}" fill="${PAL.land}" stroke="${PAL.landStroke}" stroke-width="0.5"/>`).join('');
+  const land = LAND.map((p) => `<polygon points="${polyPoints(p, w, h, WORLD_WIN)}" fill="${PAL.land}" stroke="${PAL.landStroke}" stroke-width="0.7"/>`).join('');
   const [ix0, iy0] = project(INSET_WIN.lonMin, INSET_WIN.latMax, w, h, WORLD_WIN);
   const [ix1, iy1] = project(INSET_WIN.lonMax, INSET_WIN.latMin, w, h, WORLD_WIN);
   const box = `<rect data-inset-box="1" x="${ix0.toFixed(1)}" y="${iy0.toFixed(1)}" width="${(ix1 - ix0).toFixed(1)}" height="${(iy1 - iy0).toFixed(1)}" fill="none" stroke="${PAL.navy}" stroke-width="2" stroke-dasharray="6 3"/>`;
@@ -203,7 +223,7 @@ function mapSVG(stories, w, h) {
 function insetSVG(stories, w, h) {
   const inWin = stories.filter((s) => s.lon >= INSET_WIN.lonMin && s.lon <= INSET_WIN.lonMax
     && s.lat >= INSET_WIN.latMin && s.lat <= INSET_WIN.latMax);
-  const land = LAND.map((p) => `<polygon points="${polyPoints(p, w, h, INSET_WIN)}" fill="${PAL.land}" stroke="${PAL.landStroke}" stroke-width="0.6"/>`).join('');
+  const land = LAND.map((p) => `<polygon points="${polyPoints(p, w, h, INSET_WIN)}" fill="${PAL.land}" stroke="${PAL.landStroke}" stroke-width="0.7"/>`).join('');
   const raw = inWin.map((s) => {
     const [x, y] = project(s.lon, s.lat, w, h, INSET_WIN);
     const hint = INSET_HINTS[s.n];
@@ -366,10 +386,10 @@ function buildHTML(data) {
   .map-index{flex:1;min-width:0}
   .mi-title{font-size:10px;font-weight:700;letter-spacing:0.3px;line-height:1.2;white-space:nowrap}
   .mi-grid{display:grid;grid-template-columns:1fr 1fr;gap:2px 6px;margin-top:3px}
-  .mi-grid span{font-size:9.5px;line-height:1.1;letter-spacing:0;display:flex;align-items:center;gap:4px;white-space:nowrap}
+  .mi-grid span{font-size:10px;line-height:1.1;letter-spacing:0;display:flex;align-items:center;gap:4px;white-space:nowrap}
   .mi-grid i{width:13px;height:13px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;font-style:normal;flex:none}
   .mi-regions{font-size:10.5px;font-weight:600;color:#1E293B;letter-spacing:0.5px;margin-top:6px;white-space:nowrap}
-  .grid{position:absolute;top:396px;left:20px;width:984px;display:grid;grid-template-columns:320px 320px 320px;gap:6px}
+  .grid{position:absolute;top:394px;left:20px;width:984px;display:grid;grid-template-columns:320px 320px 320px;gap:6px}
   .card{height:96px;background:${PAL.card};border:1px solid ${PAL.rule};padding:4px 10px}
   .card-head{display:flex;align-items:center;gap:7px}
   .pin-badge{width:18px;height:18px;border-radius:50%;color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;flex:none}
@@ -387,19 +407,23 @@ function buildHTML(data) {
   .dc-date{font-family:${SERIF};font-weight:800;font-size:16px;line-height:1.15;margin-top:3px}
   .dc-body{font-size:10.5px;line-height:1.3;height:28px;overflow:hidden;margin-top:3px;color:#D8CFC0}
   .dc-regions{font-size:10px;font-weight:700;letter-spacing:0.5px;margin-top:4px;color:#FFFFFF;white-space:nowrap}
-  .briefs{position:absolute;top:800px;left:20px;width:984px}
-  .briefs-label{font-size:10px;font-weight:700;letter-spacing:1.5px;color:${PAL.muted};margin-bottom:2px}
-  .briefs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:2px 8px}
-  .brief{display:flex;gap:5px;align-items:flex-start;height:40px;overflow:hidden}
+  .briefs{position:absolute;top:798px;left:20px;width:984px;background:#EFE9DC;border-top:2px solid ${PAL.navy};border-left:1px solid #D5CBB5;border-right:1px solid #D5CBB5;border-bottom:1px solid #D5CBB5;padding:5px 8px}
+  .briefs-label{font-size:10px;font-weight:700;letter-spacing:1.5px;line-height:1.1;color:${PAL.muted};margin-bottom:1px}
+  .briefs-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:1px 8px}
+  .brief{display:flex;gap:5px;align-items:flex-start;height:39px;overflow:hidden}
   .b-num{width:15px;height:15px;border-radius:50%;color:#fff;font-size:10px;font-weight:700;display:inline-flex;align-items:center;justify-content:center;flex:none;margin-top:1px}
   .b-body{flex:1;min-width:0}
   .b-head{font-size:12px;line-height:1.1;max-height:27px;overflow:hidden;color:#14181F;font-weight:700}
   .b-src{font-size:10px;line-height:1.1;letter-spacing:0.5px;color:#334155;white-space:nowrap;overflow:hidden;margin-top:1px}
-  /* REV 4 geometry (probed 22:52): briefs top 800, label 14px + 2px
-     margin, grid 4x40px with 2px row gaps -> bottom 982, footer
+  /* REV 6 geometry (band framing adds 13px: padding 10 + borders 3,
+     paid back by .grid top 396->394, label 14px+2px -> 11px+1px,
+     grid row-gap 2->1, .brief 40->39): briefs top 798, label 11px +
+     1px margin, grid 4x39px with 1px row gaps -> bottom 982, footer
      clearance 10px. .b-head max-height 27 (not fixed 28) so 1-line
      briefs hug their source stamp instead of leaving a blank gap;
-     2-line heads are 26.4px and fit with 0.6px to spare. */
+     2-line heads are 26.4px and fit with 0.6px to spare. .brief 39px
+     still clears its content (26.4 head + 1 margin + 11 stamp = 38.4,
+     scrollHeight 39 vs clientHeight 39 + 1 tolerance). */
   .footer{position:absolute;top:992px;left:20px;width:984px;height:32px;border-top:2px solid ${PAL.navy};display:flex;align-items:center;gap:14px}
   .leg{font-size:10px;letter-spacing:0.8px;display:flex;align-items:center;gap:5px;white-space:nowrap}
   .sw{width:10px;height:10px;border-radius:2px;flex:none}
@@ -636,15 +660,24 @@ async function main() {
       // this is the honesty check for everything else.
       out.minTextPxAll = 999;
       out.minTextPxAllWhere = '';
-      document.querySelectorAll('body *').forEach((el) => {
-        if (el.children.length === 0 && (el.textContent || '').trim()) {
+      // REV 5 — TreeWalker over every non-whitespace text node (the
+      // Rev 4 leaf-element loop skipped mixed-content spans like
+      // <span><i>1</i>HORMUZ</span>, so the 9.5px .mi-grid span never
+      // registered and "true min text 10px" was not airtight).
+      {
+        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+        let node;
+        while ((node = walker.nextNode())) {
+          if (!(node.nodeValue || '').trim()) continue;
+          const el = node.parentElement;
+          if (!el || el.tagName === 'SCRIPT' || el.tagName === 'STYLE') continue;
           const fs = parseFloat(getComputedStyle(el).fontSize);
           if (Number.isFinite(fs) && fs < out.minTextPxAll) {
             out.minTextPxAll = fs;
-            out.minTextPxAllWhere = (el.textContent || '').trim().slice(0, 24);
+            out.minTextPxAllWhere = (node.nodeValue || '').trim().slice(0, 24);
           }
         }
-      });
+      }
       // Bounding boxes (viewport CSS px) of the two map SVGs, so the
       // verifier can check inset-frame clearance and pin-to-landmass.
       const svgs = document.querySelectorAll('.map-panel svg');

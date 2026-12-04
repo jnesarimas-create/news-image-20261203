@@ -1,5 +1,5 @@
 // verify.mjs — automated pre-submit checks for news-image-20261203,
-// REV 4 (29 stories, 13 scenes).
+// REV 6 (29 stories, 13 scenes).
 //
 // Checks, in order:
 //   1. entry.png is a whole PNG: magic bytes, every chunk CRC valid,
