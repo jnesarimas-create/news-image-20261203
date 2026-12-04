@@ -1,7 +1,18 @@
-# World News — Thursday 3 December 2026 (Rev 4 verified dataset)
+# World News — Thursday 3 December 2026 (Rev 6 verified dataset)
 
 Research for make.fun bounty **news-image-20261203** ($100, final round Fri 2026-12-05 00:00 UTC).
-Rev 4: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 6: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
+Rev 6 vs Rev 5 (Gemini re-audit HOLD 23:53: P vs Rev 4 56–62%, vs #1
+40–48%, vs Cut Line 80–86% — gate fails on #1 (below the 65% bar) and
+#3 (Visual/Scene Variety gap NOT closed); zero regressions. Key finding:
+Rev 5 is ~95% identical to Rev 4 at 300px — the 5 card micro-details
+dissolve into 1–3px noise, Card 11 slightly more crowded. Fix #1: true
+tonal/silhouette thumb overhaul (one large silhouette per thumb on a
+strong background tone, 5 dark + 6 light/two-tone tiles, 1px inner
+frame), Lead 2's 3 matchstick evacuee figures replaced by a dark-slate
+wet street. Fix #2: THE WIRE editorial band framing + deeper map land
+borders and warmer land fill. Fix #3: headers bumped to Rev 6; #1's
+artifact fetched via the leaderboard API for a 300px side-by-side.
 Rev 4 vs Rev 3 (Gemini re-audit HOLD 22:36: P vs Rev 2 86–92%, vs #1
 26–34%, vs Cut Line 64–72% — gate fails ONLY on 3 new layout
 regressions, all probe-verified): (1) map-index overflow 197px in a
@@ -131,7 +142,7 @@ Source: Reuters · 09:56 UTC · 26.5N, 56.2E
 
 ### LEAD 2 — Conflict · Europe · Kyiv
 **Russian missile hits Kyiv shopping centre; 4 killed**
-Obolon mall roof hit; 12 wounded inside (23 across Kyiv), KCMA says.
+Obolon mall roof struck; 12 wounded inside and 23 across Kyiv, military administration says.
 Source: AP · 06:20 UTC · 50.45N, 30.52E
 ("Oasis" mall name NOT used: neither the AP nor the Reuters wire in
 the record names the mall "Oasis" — Gemini's proposed copy used it,
