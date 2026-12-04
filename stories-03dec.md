@@ -1,6 +1,176 @@
-# World News — Thursday 3 December 2026 (Rev 10 verified dataset)
+# World News — Thursday 3 December 2026 (Rev 14 verified dataset)
 
 Research for make.fun bounty **news-image-20261203** ($100, final round Fri 2026-12-05 00:00 UTC).
+Rev 14: 29 stories (3 heroes + 10 medium cards + 16 sourced briefs), 13 drawn scenes.
+Rev 12 vs Rev 11 (Gemini re-audit HOLD 02:41: P vs Rev 10 54–60%,
+vs #1 28–36%, vs Cut Line 74–82%; vs Rev 10 1 WIN (Dossier) / 4
+TIE / 0 LOSS; vs #1 1 WIN / 3 TIE / 1 LOSS — Visual/Scene Variety
+still the only losing axis. Key finding: Rev 11 is ~95%+ visually
+indistinguishable from Rev 10 at 300px — the only change a 300px
+judge reliably sees is Lead 1's chip moving to 'IRAN CLAIM'. Fix #1
+Option A FAILED: widening lead art 168->204px only padded empty
+dark-slate margins via translate(18,0) without enlarging the focal
+ship/mall silhouettes, and the 4 light-tile card additions are pale
+low-contrast details that disappear at 300px. Rev 12 IS the Rev 11B
+hero-banner prototype as the main line — a structural rebuild to the
+proven Top-3 infographic grammar: masthead (52px) + 6-stat THURSDAY
+IN NUMBERS ribbon (4 KILLED · >2.05°C · 543→850 · 3,915 · −14% ·
+2,715 pirate sites blocked) + 3 wide hero banners (320×88 scenes,
+focal silhouettes ENLARGED at native size: 192px tanker hull, 190px
+mall, 170px parliament + 543→850 bar-chart data-viz — NOT padded
+margins) + 10 medium top-banner cards in a 5×2 grid (190×68 scenes)
++ bottom split of world map (408×158 + inset 200×122) + dark-navy
+2-column wire panel (16 briefs, headline + source as one 2-line
+paragraph) + high-visibility orange DATE CHECK bar + one-line legend
+footer with the ✓ CONFIRMED · • REPORTED key. Story 3 (India)
+promoted from card to HERO 03; roles are now 3 heroes + 10 cards +
+16 briefs; all facts/headlines/details/sources and Kyiv figures
+(4 killed / 12 at the mall / 23 across Kyiv) VERBATIM. Fix #2:
+entry.png 593,429 B (11,093 B under Rev 11's 604,522 B; the <550 KB
+aim is NOT met — the 620,000 B leanness gate holds, 1 MiB cap is the
+hard limit). Fix #3: verify.mjs PASS on all gates (new REV 12
+gates: wirePanelFit 0, datecheckGap 6px, footerClearance 6px
+DATE CHECK -> footer, footer now in the hOverflows loop; Field meta
+synced to the live field — #2 hazel-orca-14, #3 sage-tapir-37-2880,
+#4 jakadul, #5 lavenderhawk, all Top-8 12W-0L provisional).
+Build notes: first render FAILED the audit on all 3 hero headlines
+(Georgia ink overflows a 1.05/42px box by 3px; the hero text stack
+was also 6px over its 114px budget) — fixed to Rev 10's proven
+1.12/45px head + 9px of stack savings (badge 18->15px, padding,
+margins, verif pill). The tanker keep-out rect was corrected to the
+drawn geometry (hull deck y38, superstructure y26, funnel y16 —
+the old (70,16,192×52) box falsely covered empty sky). Two renders
+byte-identical (sha ecb425a7…). At 300px Rev 12 is unmistakably
+different from Rev 10 (heroes dominate the top third, orange DATE
+CHECK pops) and sits in the same structural grammar as #1/#2.
+Rev 10 stays the live entry; Rev 12 awaits the Gemini re-audit
+(displaces only on ≥65% vs Rev 10 AND ≥60% vs #1, zero regressions)
+before T-30 06:30.
+Rev 13 vs Rev 12 (Gemini re-audit HOLD 03:09: P vs Rev 10 82–88%
+PASSES the ≥65% condition cleanly, P vs #1 48–56% — a +20-point
+jump over live Rev 10's recalibrated 28–36%, but ~4–12 points short
+of the explicit ≥60% gate; P vs Cut Line 88–94%; Swiss 3-0 ~49% /
+2-1 ~49% / 1-2 ~2%. Gate accounting: Condition #1 PASSES,
+Condition #2 (zero new regressions) FAILS — 2 leading-middot wire
+wraps (Brief 18 "· 10:15 UTC", Brief 26 "· 08:00 UTC") and Hero 01's
+unintended double orange circles — Condition #3 (≥60% vs #1)
+FAILS — Visual/Scene Variety remains LOSS vs #1. The structural
+leap is real (unmistakably different from Rev 10 at 300px, tile
+area ~19% → ~50%, zero legibility loss, zero overflows), but the
+macro gap vs #1 is closed only structurally, not in execution: 7
+of 10 medium 190×68 banners still float small centered square-era
+icons in empty boxes; Heroes 01–02 form a heavy double-navy wall
+(640px) with two orange orbs on Hero 01; medium cards use tiny
+[✓]/[•] dots mid-row instead of right-aligned full CONFIRMED/
+REPORTED pills; plus a ~35px void at the bottom of the wire panel,
+a tight masthead kicker, single-word widows on Cards 7/8/9/12, and
+doc drift (render.mjs comments, stories-03dec.md:201). Rev 12 NOT
+submitted — Rev 10 stays live. Fix #1 (this build): re-author the
+7 sparse medium banners as true full-width scenes/charts (wide
+Tianjin train, Ottawa climate-gap chart, Bitcoin plunge chart,
+Nvidia PCB traces, Seoul colonnade, Jayapura barricade, full-width
+Hormuz tanker) and swap Hero 01/02 to break the double-navy wall —
+the >2.05°C warming bar-chart is promoted to HERO 02, Hormuz (IRAN
+CLAIM) moves into the medium grid, Hero 01's double orange orb is
+fixed (single sun on the medium tanker). Heroes are now Kyiv (mall)
++ warming + India (parliament), display order [2,7,3] via HERO_ORDER
+in render.mjs; Cards 5 (Nepal), 8 (Riyadh), 9 (Addis) were already
+full enough and are unchanged. Fix #2: right-aligned full
+CONFIRMED (green #1E6B45) / REPORTED (slate #334155) pills on all
+10 medium cards (flex .medium-src row, word only); white-space:
+nowrap on .b-src + extended orphan check (a .b-src must have
+exactly 1 line rect) fixing the Brief 18/26 leading-middot wraps;
+wire-grid row gap 4→7px (fills the ~35px wire void to ~15px visible;
+8px overshoots the 294px panel by 3px, so 7px is the max); mast-kick
+line-height 1.7→1.45; widow wording synced (stories 8/9/12 — facts
+unchanged) and the HERO 07 headline reworded ("November first month
+past 2°C on record") so its second line reads "2°C on record"
+instead of the lone "2°C" widow. Fix #3: 256-colour quantization (Pillow adaptive
+palette + oxipng -o 4, integrated INTO render.mjs after the existing
+oxipng step so verify.mjs determinism still passes) targeting
+<559 KB (#1's tiebreak threshold); entry.png 217,000 B (sha
+9eddf4fe…), verify.mjs PASS on all gates (0 overflows, 0 orphans,
+0 pin overlaps, parity 13/13, determinism det-a == det-b ==
+entry.png, 35 WCAG pairs ≥4.5:1, collision gate 0 collisions).
+Well under #1's 559 KB and under the 300–450 KB target — the
+quantization cut 593,429 B (Rev 12) to 217,000 B with no visible
+loss at 300px. All facts/headlines/details/sources and Kyiv figures (4
+killed / 12 at the mall / 23 across Kyiv) VERBATIM. Rev 13
+displaces Rev 10 only on ≥65% vs Rev 10 AND ≥60% vs #1, zero
+regressions, before T-30 06:30.
+Rev 14 vs Rev 13 (Gemini re-audit HOLD 03:44: P vs Rev 10 86–92%
+PASSES the ≥65% condition cleanly, P vs #1 54–60% — up from Rev
+12's 48–56%, a slight favorite overall but straddling just under
+the strict ≥60% floor; P vs Cut Line 92–96%; Swiss 3-0 ~57% /
+2-1 ~41% / 1-2 ~2%. Gate accounting: Condition #1 PASSES,
+Condition #2 (zero new regressions) FAILS — 2 regressions the
+parent's own visual check MISSED: (1) all 10 medium cards clip
+the bottom 3–4px of every CONFIRMED/REPORTED pill (only 12px of
+vertical height remains for a ~15–16px pill under overflow:hidden),
+(2) Pillow's 256-colour quantization evicted CULTURE purple
+#7E3E6E (only ~300px of 1,048,576 — Pin 29, Brief 29, the CULTURE
+legend square all turned muddy grey #5F5850). Condition #3 (≥60%
+vs #1) BORDERLINE — Visual/Scene Variety upgraded LOSS→TIE vs #1,
+remaining gaps: pale Hero 02 + Hero 03 pair vs #1/#2's
+high-contrast triad, out-of-order numbering (2→7→3→1→4...), only
+3 of 10 medium cards carrying bold corner stat pills, minor doc
+drift. Fix #1: unclip the pills (.pin-badge 16→14px, .medium-text
+padding-top 2→1px, .medium-src margin-top 1→0, .card-verif-pill
+line-height 1.1 — frees ~5.7px, new stack ~169px vs 172px content,
+~3px slack) + a vertical-overflow assertion in the in-page audit
+(pill.bottom vs card.bottom, gated in verify.mjs) AND a
+locked-palette quantizer (scripts/quantize.py: every semantic
+colour incl. #7E3E6E locked into the palette first, then the
+most-populous MEDIANCUT entries fill the rest; self-checks the
+palette + purple pixel count) + a post-quantize pixel-colour
+assertion in verify.mjs (PLTE must contain the locked colours;
+entry.png must be palette colour type 3). Fix #2: Hero 02 dark-navy
+glowing >2.05°C (11 bold gradient bars teal→orange→crimson across
+the series, glowing crimson thermometer, solid crimson pill),
+Hero 03 hemicycle (8 dashed arc rows, 543 navy inner + 307
+crimson/gold outer beneath a bold navy 543→850 badge; a literal
+850 discrete arcs is infeasible at 88px, so the split is carried
+by row colours + badge + bars), corner stat chips on Card 6
+(2030 GAP), Card 12 (−14%), Card 10 (5-YR) — 5 of 10 mediums now
+carry bold corner stat chips. Renumbering SKIPPED: story numbers
+are the cross-reference key between cards, map pins, map index and
+wire — renumbering display-only risks breaking that key and dossier
+parity for a cosmetic gain. Fix #3: render.mjs header + this file
+synced (heights 52/204/36/26, Field meta #2 ade-alam / #3
+hazel-orca-14). All facts/headlines/details/sources and Kyiv figures
+(4 killed / 12 at the mall / 23 across Kyiv) VERBATIM. Rev 14
+displaces Rev 10 only on ≥65% vs Rev 10 AND ≥60% vs #1, zero
+regressions, before T-30 06:30.
+Rev 11 vs Rev 10 (Gemini re-audit APPROVE 02:07: P vs Rev 8 68–76%,
+vs #1 51–59%, vs Cut Line 90–94%; Swiss 3-0 ~55% / 2-1 ~43%; vs
+Rev 8 3 WIN / 2 TIE / 0 LOSS; vs #1 2 WIN / 2 TIE / 1 LOSS —
+Visual/Scene Variety still the only losing axis vs #1's wider
+top-banner scene footprint. Rev 10 SUBMITTED as the live entry
+02:15 (01a2427b) — dev-phase 11W-1L/12, rank #3542 (live poll
+#3547). Fix #1 Option A (surgical): the two lead scenes widen
+168x134 -> 204x134 (+21% hero art width, .lead-text stays ~368px;
+icons.mjs: 168-wide content centred with translate(18,0),
+full-width backgrounds extended to 204) + the 4 sparsest light-tile
+card backgrounds upgraded (Card 6 capitol: ground band + skyline +
+clouds; Card 8 missile: cloud + skyline block; Card 9 ballot: sun
+disc + cloud; Card 10 gavel: flag pole + navy triangle — the 4th
+sparsest light tile after Gemini's truncated list). Fix #2: Lead 1's
+'1 TANKER HIT' chip is GONE (epistemic tension — the story is Iran's
+CLAIM — plus wave overlap) and replaced by 'IRAN CLAIM' in the open
+dark-navy sky top-left (y 6..21); the footer gains a concise inline
+key (✓ CONFIRMED · • REPORTED) so the ~2px card marks have a
+readable key at 300px, and the purity line is shortened to keep the
+footer on one line. Fix #3: live leaderboard poll (Top-5 + Rev 10's
+dev-phase matchups) + tmp/top-peers-300.png refreshed with live
+Top-3 artifacts (#1 bang-milidik, #2 ade-alam, #3 hazel-orca-14 —
+the new "Ideal Forge" entry, 212 KB, 3 hero banners, now #3 after
+sage-tapir slipped to #4). entry.png 604,522 B (3,257 B over Rev 10:
+the wider lead art + richer card backgrounds cost it; oxipng -o 6
+saves 0 bytes over -o 4, so the size is content, not the optimizer;
+the ~585 KB target is NOT met — the 1 MiB cap is the hard limit,
+verify.mjs gates leanness at 620,000 B). Projected P vs Rev 10
+≥65% with zero legibility loss. Option B (3-wide hero-banner
+prototype, Rev 11B) is a SEPARATE experiment — NOT in this build.
 Rev 10: 29 stories (2 leads + 11 scene cards + 16 sourced briefs), 13 drawn scenes.
 Rev 10 vs Rev 9 (Gemini re-audit HOLD 01:40: P vs Rev 8 28–36%,
 vs #1 38–46% (down from Rev 8's 46–54%), vs Cut Line 82–88%; vs
@@ -155,8 +325,8 @@ Reuters/AP/AFP/BBC/UPI/Bloomberg wires, WMO, official ministry releases).
 
 ## Field meta (parent verified vs live leaderboard API — overrides Gemini)
 
-- #1 bang-milidik: 29 stories + 13 drawn scenes, win rate 99.19%.
-- #2 ade-alam: 29 stories, win rate 99.17%. #3 sage-tapir: 58 stories, win rate 99.14%. #4 jakadul: 29 stories, win rate 99.12%. Top-10 range 29–58 stories; cut line ~29–35.
+- #1 bang-milidik: 29 stories + 13 drawn scenes, 559,488 B, 12W-0L dev.
+- #2 ade-alam: 656,353 B, 12W-0L dev. #3 hazel-orca-14: "Ideal Forge", 212,169 B, 12W-0L. #4 sage-tapir-37-2880: 58 stories, 539,608 B, 12W-0L. #5 jakadul: 29 stories, 384,150 B, 12W-0L. #6 lavenderhawk: 193,910 B. Top-8 all 12W-0L provisional; cut line ~29–35 stories. Live poll ~04:00 WIB Dec 5 (16,732 entries): Top-5 unchanged from the Rev 13 poll; #6 lavenderhawk, #7 swaylows, #8 trump; my live Rev 10 now #3624 (was #3600, slipping as new entries arrive).
 - Bar is ~29–30 stories + 13 scenes, NOT 40+. Story count past ~30 has
   diminishing returns; scene quality, layout, factual correctness decide.
 - Judge: z-ai/glm-5.3-flash, no news feed, image must name the day and be
@@ -241,17 +411,14 @@ Reuters/AP/AFP/BBC/UPI/Bloomberg wires, WMO, official ministry releases).
 - **Sudan Nyala (brief 24):** strike ~02:00 local (CAT); Rev 3 stamps it
   "02:00 CAT" instead of the placeholder-looking "00:00 UTC".
 
-## The 29 stories (2 leads + 11 cards + 16 briefs)
+## The 29 stories (3 heroes + 10 cards + 16 briefs)
 
 Times are UTC as reported (some approximate to the hour — see notes).
-Headlines ≤12 words; one factual detail line each (cards/leads only).
+Headlines ≤12 words; one factual detail line each (cards/heroes only).
+Heroes are in DISPLAY order (Kyiv, warming, India) — the HERO number
+is the story number, matching render.mjs HERO_ORDER [2,7,3].
 
-### LEAD 1 — Conflict · Middle East · Strait of Hormuz
-**Iran says tanker hit mine in Strait of Hormuz**
-IRGC Navy says the tanker exploded on a mine leaving via the southern route under US air cover.
-Source: Reuters · 09:56 UTC · 26.5N, 56.2E
-
-### LEAD 2 — Conflict · Europe · Kyiv
+### HERO 2 — Conflict · Europe · Kyiv
 **Russian missile hits Kyiv shopping centre; 4 killed**
 Obolon mall roof struck; 12 wounded inside and 23 across Kyiv, military administration says.
 Source: AP · 06:20 UTC · 50.45N, 30.52E
@@ -261,17 +428,26 @@ but it is unverified against the wires, so the detail says "Obolon
 mall". Figures are AP-verified: 4 killed / 12 wounded at the mall,
 5 killed / 23 wounded city-wide.)
 
-### Cards (11)
-3. **India upper house backs 850-seat bill** — Rajya Sabha passes bill 177–65; Lok Sabha grows 543 to 850. Reuters · 09:16 · New Delhi (28.61N, 77.21E) · Politics · Asia · scene parliament
+### HERO 7 — Science · Europe · Reading, UK
+**November first month past 2°C on record**
+Copernicus: November averaged >2.05°C above pre-industrial, a first.
+Source: AP · 06:55 UTC · 51.45N, -0.98E
+
+### HERO 3 — Politics · Asia · New Delhi
+**India upper house backs 850-seat bill**
+Rajya Sabha passes bill 177–65; Lok Sabha grows 543 to 850.
+Source: Reuters · 09:16 UTC · 28.61N, 77.21E
+
+### Cards (10)
+1. **Iran: tanker hit mine in Strait of Hormuz** — IRGC Navy says the tanker hit a mine leaving via the southern route under US air cover. Reuters · 09:56 · Strait of Hormuz (26.5N, 56.2E) · Conflict · Middle East · scene tanker
 4. **Kim ends 3-day China visit in Tianjin** — After Xi talks in Beijing, Kim tours Tianjin port and heads home. Reuters · 07:48 · Tianjin (39.08N, 117.20E) · Politics · Asia · scene train
 5. **Nepal declares 3,915 missing dead** — Authority declares August flood missing dead; toll now 5,366. Reuters · 11:42 · Kathmandu (27.72N, 85.32E) · Disaster · Asia · scene storm
 6. **Canada will miss 2030 climate goal** — PM unveils Net-Zero Agenda as House passes Bill C-39. Reuters · 17:03 · Ottawa (45.42N, -75.70E) · Politics · North America · scene capitol
-7. **November first month past 2°C** — Copernicus: November averaged >2.05°C above pre-industrial, a first. AP · 06:55 · Reading, UK (51.45N, -0.98E) · Science · Europe · scene globe
-8. **Missile debris hits Riyadh office; 4 hurt** — Saudi forces intercept the missile; debris injures four in Riyadh. AFP · 18:25 · Riyadh (24.71N, 46.68E) · Conflict · Middle East · scene missile
-9. **Ethiopia votes for presidential system** — Parliament approves the shift; Abiy to become president in April 2027. Reuters · 11:00 · Addis Ababa (9.01N, 38.75E) · Politics · Africa · scene ballot
+8. **Missile debris hits Riyadh office; 4 hurt** — Saudi forces intercept the missile; debris injures four. AFP · 18:25 · Riyadh (24.71N, 46.68E) · Conflict · Middle East · scene missile
+9. **Ethiopia votes for presidential system** — Parliament approves the shift; Abiy to become president in April of 2027. Reuters · 11:00 · Addis Ababa (9.01N, 38.75E) · Politics · Africa · scene ballot
 10. **S. Korea upholds ex-first lady's term** — Supreme Court confirms Kim Keon Hee's 5-year bribery term. AP · 01:45 · Seoul (37.57N, 126.98E) · Politics · Asia · scene gavel
 11. **At least 37 killed in Papua unrest** — Riots sweep Indonesia's Papua region; police confirm the toll. Reuters · 12:40 · Jayapura (-2.53S, 140.72E) · Conflict · Oceania · scene flamebig
-12. **Bitcoin plunges 14% to a two-year low** — Crypto market value drops below $2 trillion as bitcoin sinks to a low. Reuters · 21:00 · New York (40.71N, -74.01W) · Economy · North America · scene bitcoin
+12. **Bitcoin plunges 14% to a two-year low** — Crypto market value drops below $2 trillion as bitcoin sinks to a fresh low. Reuters · 21:00 · New York (40.71N, -74.01W) · Economy · North America · scene bitcoin
 13. **Nvidia chief grilled over chip smuggling** — Jensen Huang testifies on illicit chip shipments to China. Reuters · 15:00 · Washington (38.91N, -77.04W) · Science · North America · scene chip
 
 ### Briefs (16) — headline + source · time only
@@ -297,9 +473,9 @@ mall". Figures are AP-verified: 4 killed / 12 wounded at the mall,
 - **EU ministers curb visas for Russians** (old brief 26) — Politics
   over-represented; least distinctive Politics brief. Brussels pin removed,
   which also eases the Europe inset cluster.
-- **González promotion considered and rejected:** promoting it to a 12th
-  card would break the 3×4 card grid (12 cards + DATE CHECK = 13 cells);
-  a 4-column card grid would shrink cards and risk text overflow. It
+- **González promotion considered and rejected:** promoting it to an 11th
+  card would break the 5×2 medium grid (10 cards = 2 full rows; an 11th
+  card leaves a jagged trailing cell and shrinks the grid rhythm). It
   stays a wire brief.
 
 ## Breadth matrix (29 stories)
