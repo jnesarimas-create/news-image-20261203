@@ -1,7 +1,7 @@
-# World News — Thursday 3 December 2026 (Rev 14 verified dataset)
+# World News — Thursday 3 December 2026 (Rev 15 verified dataset)
 
 Research for make.fun bounty **news-image-20261203** ($100, final round Fri 2026-12-05 00:00 UTC).
-Rev 14: 29 stories (3 heroes + 10 medium cards + 16 sourced briefs), 13 drawn scenes.
+Rev 15: 29 stories (3 heroes + 10 medium cards + 16 sourced briefs), 13 drawn scenes.
 Rev 12 vs Rev 11 (Gemini re-audit HOLD 02:41: P vs Rev 10 54–60%,
 vs #1 28–36%, vs Cut Line 74–82%; vs Rev 10 1 WIN (Dossier) / 4
 TIE / 0 LOSS; vs #1 1 WIN / 3 TIE / 1 LOSS — Visual/Scene Variety
@@ -98,6 +98,42 @@ loss at 300px. All facts/headlines/details/sources and Kyiv figures (4
 killed / 12 at the mall / 23 across Kyiv) VERBATIM. Rev 13
 displaces Rev 10 only on ≥65% vs Rev 10 AND ≥60% vs #1, zero
 regressions, before T-30 06:30.
+Rev 15 vs Rev 14 (Gemini re-audit APPROVE 04:14: P vs Rev 10 92–96%,
+vs #1 61–68% — first time clearing the ≥60% floor, vs Cut Line
+94–97%; Swiss 3-0 ~66% / 2-1 ~33% / 1-2 ~1%. Gate: all three
+conditions met (≥65% vs Rev 10, ≥60% vs #1, zero legibility loss /
+zero new regressions — both Rev 13 defects verified fixed and
+guarded by new automated gates). Scorecard vs #1: Title TIE, Hero
+Readability WIN, Variety TIE, Cleanliness WIN, Dossier WIN; vs
+Rev 10 all five axes WIN; vs Cut Line all five WIN. Rev 14
+SUBMITTED 04:28 WIB Dec 5 (entry 01a242ef-341b-7764-bf61-1af91c434152,
+Round 5 passed every validity check; provisional dev rate 0.976637,
+12W-0L/12 — above Rev 10's 11W-1L). Minor non-blocking nits:
+62-colour dither stipple visible only at 1024px (invisible at
+300px), Hero 01+02 dark–dark–light adjacency, 4 of 10 medium cards
+still lack corner chips, Card 10's "5-YR" pill ~0.3–1px from the
+pediment corner, non-sequential numbering. Fix #1: eliminate the
+dither stipple + break the dark–dark adjacency into Light–Dark–
+Light — lock Hero 02 bar/halo RGBs in scripts/quantize.py (all 11
+bar fills + the two halo blends #402637/#582635, measured from the
+pre-quantize render — the inner halo is a DOUBLE blend: 0.20
+crimson over the 0.28 outer ring, not the single-blend #332738),
+dither=NONE (Floyd-Steinberg spread Chromium's 32,226-colour AA
+into a stipple on the flat hero areas), brighten Hero 01 Kyiv sky
+to overcast blue #C9D9EA and darken the mall facade #CBD5E1 ->
+#A9C3D4 (the old facade is ~identical to the new sky). Fix #2:
+complete the medium-grid data chips (Card 4 "3-DAY" — loco shifts
+down 6px, wheels now on the track; Card 8 "4 HURT"; Card 9 "2027";
+Card 13 "AI CHIPS" — IC shifts down 5px, the covered trace + dot
+deleted; all in PILL_COLLISION) and shift Card 10's courthouse
+roof down 2px + flatten the apex (y6 -> y10, columns y28 h28) so
+its 5-YR pill has 3.1px clearance (guarded by a pediment-slope
+keep-out). 9 of 10 mediums now carry bold corner stat chips (only
+the flamebig '37 DEAD' strip is not a corner chip). All
+facts/headlines/details/sources and Kyiv figures (4 killed / 12 at
+the mall / 23 across Kyiv) VERBATIM. Rev 15 displaces Rev 14 only
+on ≥65% vs Rev 14 AND ≥60% vs #1, zero regressions, before T-30
+06:30.
 Rev 14 vs Rev 13 (Gemini re-audit HOLD 03:44: P vs Rev 10 86–92%
 PASSES the ≥65% condition cleanly, P vs #1 54–60% — up from Rev
 12's 48–56%, a slight favorite overall but straddling just under
@@ -326,7 +362,7 @@ Reuters/AP/AFP/BBC/UPI/Bloomberg wires, WMO, official ministry releases).
 ## Field meta (parent verified vs live leaderboard API — overrides Gemini)
 
 - #1 bang-milidik: 29 stories + 13 drawn scenes, 559,488 B, 12W-0L dev.
-- #2 ade-alam: 656,353 B, 12W-0L dev. #3 hazel-orca-14: "Ideal Forge", 212,169 B, 12W-0L. #4 sage-tapir-37-2880: 58 stories, 539,608 B, 12W-0L. #5 jakadul: 29 stories, 384,150 B, 12W-0L. #6 lavenderhawk: 193,910 B. Top-8 all 12W-0L provisional; cut line ~29–35 stories. Live poll ~04:00 WIB Dec 5 (16,732 entries): Top-5 unchanged from the Rev 13 poll; #6 lavenderhawk, #7 swaylows, #8 trump; my live Rev 10 now #3624 (was #3600, slipping as new entries arrive).
+- #2 ade-alam: 656,353 B, 12W-0L dev. #3 hazel-orca-14: "Ideal Forge", 212,169 B, 12W-0L. #4 sage-tapir-37-2880: 58 stories, 539,608 B, 12W-0L. #5 jakadul: 29 stories, 384,150 B, 12W-0L. #6 lavenderhawk: 193,910 B. Top-8 all 12W-0L provisional; cut line ~29–35 stories. Live poll ~04:35 WIB Dec 5 (16,817 entries): Top-5 unchanged from the 04:00 poll; #6 lavenderhawk, #7 swaylows, #8 trump; my live Rev 14 now #3529, 12W-0L/12 (provisional dev rate 0.976637, rank_range best 71 / worst 13,458) — up from Rev 10's #3624 at 11W-1L.
 - Bar is ~29–30 stories + 13 scenes, NOT 40+. Story count past ~30 has
   diminishing returns; scene quality, layout, factual correctness decide.
 - Judge: z-ai/glm-5.3-flash, no news feed, image must name the day and be
